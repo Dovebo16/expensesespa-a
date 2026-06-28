@@ -1,0 +1,2361 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script>
+  firebase.initializeApp({apiKey:"AIzaSyAtJO3XM8LuWQLKxG9dxhwDALsxESLBUNQ",authDomain:"expenses-madrid-614ce.firebaseapp.com",projectId:"expenses-madrid-614ce",storageBucket:"expenses-madrid-614ce.firebasestorage.app",messagingSenderId:"890061165858",appId:"1:890061165858:web:cfb3a601ab66321db1417b"});
+  window._fbDB=firebase.firestore();
+</script>
+<script>
+// GENERATED from dc-runtime/src/*.ts — do not edit. Rebuild with `cd dc-runtime && bun run build`.
+"use strict";
+(() => {
+  var __defProp = Object.defineProperty;
+  var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+  var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "symbol" ? key + "" : key, value);
+
+  // src/react.ts
+  function getReact() {
+    const R = window.React;
+    if (!R) throw new Error("dc-runtime: window.React is not available yet");
+    return R;
+  }
+  function getReactDOM() {
+    const RD = window.ReactDOM;
+    if (!RD) throw new Error("dc-runtime: window.ReactDOM is not available yet");
+    return RD;
+  }
+  var h = ((...args) => getReact().createElement(
+    ...args
+  ));
+
+  // src/parse.ts
+  function parseDcDocument(doc) {
+    const dc = doc.querySelector("x-dc");
+    if (!dc) return null;
+    const scriptEl = doc.querySelector("script[data-dc-script]");
+    const { props, preview } = parseDataProps(
+      scriptEl?.getAttribute("data-props") ?? null
+    );
+    return {
+      template: dc.innerHTML,
+      js: scriptEl ? scriptEl.textContent || "" : "",
+      props,
+      preview
+    };
+  }
+  function parseDcText(src) {
+    const openMatch = /<x-dc(?:\s[^>]*)?>/.exec(src);
+    if (!openMatch) return null;
+    const close = src.lastIndexOf("</x-dc>");
+    if (close === -1 || close < openMatch.index) return null;
+    const template = src.slice(openMatch.index + openMatch[0].length, close);
+    const doc = new DOMParser().parseFromString(src, "text/html");
+    const scriptEl = doc.querySelector("script[data-dc-script]");
+    const { props, preview } = parseDataProps(
+      scriptEl?.getAttribute("data-props") ?? null
+    );
+    return {
+      template,
+      js: scriptEl ? scriptEl.textContent || "" : "",
+      props,
+      preview
+    };
+  }
+  function parseDataProps(raw) {
+    if (!raw) return { props: null, preview: null };
+    let parsed;
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      return { props: null, preview: null };
+    }
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return { props: null, preview: null };
+    }
+    const obj = parsed;
+    const preview = obj.$preview && typeof obj.$preview === "object" ? obj.$preview : null;
+    const rest = {};
+    for (const k of Object.keys(obj)) {
+      if (k[0] !== "$") rest[k] = obj[k];
+    }
+    return { props: Object.keys(rest).length ? rest : null, preview };
+  }
+  function dcNameFromPath(pathname) {
+    let p = pathname || "";
+    try {
+      p = decodeURIComponent(p);
+    } catch {
+    }
+    const base = p.split("/").pop() || "Root";
+    return base.replace(/\.dc\.html$/, "").replace(/\.html?$/, "") || "Root";
+  }
+
+  // src/boot.ts
+  var BASE_CSS = `
+    .sc-placeholder{background:rgba(255,255,255,.3);border:1px solid rgba(0,0,0,.5);
+      border-radius:2px;box-sizing:border-box;overflow:hidden}
+    @keyframes sc-shine{0%{background-position:100% 50%}100%{background-position:0% 50%}}
+    html.sc-dc-streaming .sc-placeholder,
+    html.sc-dc-streaming .sc-interp.sc-missing{position:relative;
+      background:color-mix(in srgb,currentColor 5%,transparent);
+      border-color:transparent}
+    html.sc-dc-streaming .sc-placeholder::before,
+    html.sc-dc-streaming .sc-interp.sc-missing::before{content:'';
+      position:absolute;inset:0;pointer-events:none;
+      background:linear-gradient(90deg,rgba(217,119,87,0) 25%,rgba(247,225,211,.95) 37%,rgba(217,119,87,0) 63%);
+      background-size:400% 100%;animation:sc-shine 1.4s ease infinite}
+    html.sc-dc-streaming .sc-placeholder:nth-child(n+9 of .sc-placeholder)::before,
+    html.sc-dc-streaming .sc-interp.sc-missing:nth-child(n+9 of .sc-interp.sc-missing)::before{animation:none;
+      background:color-mix(in srgb,currentColor 8%,transparent)}
+    .sc-placeholder-error{padding:4px 8px;font:11px/1.4 ui-monospace,monospace;
+      color:rgba(0,0,0,.7);word-break:break-word}
+    .sc-interp.sc-missing{display:inline-block;width:2em;height:1em;overflow:hidden;
+      vertical-align:text-bottom;background:rgba(255,255,255,.3);border:1px solid rgba(0,0,0,.5);
+      border-radius:2px;box-sizing:border-box;color:transparent;
+      user-select:none}
+    .sc-interp.sc-unresolved{font-family:ui-monospace,monospace;font-size:.85em;
+      color:rgba(0,0,0,.5);background:rgba(0,0,0,.05);border-radius:3px;
+      padding:0 3px}
+    .sc-host.sc-has-error{position:relative}
+    .sc-logic-error{position:absolute;top:8px;left:8px;z-index:2147483647;max-width:60ch;
+      padding:6px 10px;background:#b00020;color:#fff;font:12px/1.4 ui-monospace,monospace;
+      border-radius:4px;white-space:pre-wrap;pointer-events:none}
+    /* Mirrors PRINT_BASELINE_CSS in apps/web deck-stage-export.ts \u2014 keep both
+       in sync until dc-runtime regains a build step. */
+    @media print {
+      @page { margin: 0.5cm; }
+      figure, table { break-inside: avoid; }
+      #dc-root, #dc-root > .sc-host { height: auto; }
+      *, *::before, *::after {
+        print-color-adjust: exact; -webkit-print-color-adjust: exact;
+        backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+        animation-delay: -99s !important; animation-duration: .001s !important;
+        animation-iteration-count: 1 !important; animation-fill-mode: both !important;
+        animation-play-state: running !important; transition-duration: 0s !important;
+      }
+    }
+  `;
+  var FULL_PAGE_CSS = "html,body{height:100%;margin:0}#dc-root,#dc-root>.sc-host{height:100%}";
+  function rootNameForDocument(doc, loc) {
+    let bootPath = loc.pathname || "";
+    if (!/\.dc\.html?$/i.test(safeDecode(bootPath))) {
+      try {
+        bootPath = new URL(doc.baseURI || "/").pathname;
+      } catch {
+      }
+    }
+    return dcNameFromPath(bootPath);
+  }
+  function safeDecode(s) {
+    try {
+      return decodeURIComponent(s);
+    } catch {
+      return s;
+    }
+  }
+  function boot(runtime, doc = document) {
+    const parsed = parseDcDocument(doc);
+    if (!parsed) return null;
+    const React = getReact();
+    const rootName = rootNameForDocument(doc, location);
+    runtime.markFetched(rootName);
+    runtime.adoptParsed(rootName, parsed);
+    const dc = doc.querySelector("x-dc");
+    const hostEl = doc.createElement("div");
+    hostEl.id = "dc-root";
+    dc.replaceWith(hostEl);
+    if (!parsed.preview) {
+      const s = doc.createElement("style");
+      s.textContent = FULL_PAGE_CSS;
+      doc.head.appendChild(s);
+    }
+    const Root = runtime.getDC(rootName);
+    const entry = runtime.registry.get(rootName);
+    function StandaloneRoot() {
+      const [, setTick] = React.useState(0);
+      React.useEffect(() => {
+        const sub = () => setTick((n) => n + 1);
+        entry.subs.add(sub);
+        return () => {
+          entry.subs.delete(sub);
+        };
+      }, []);
+      return h(Root, entry.propOverrides || null);
+    }
+    const ReactDOM = getReactDOM();
+    if (ReactDOM.createRoot)
+      ReactDOM.createRoot(hostEl).render(h(StandaloneRoot));
+    else ReactDOM.render(h(StandaloneRoot), hostEl);
+    return rootName;
+  }
+
+  // src/expr.ts
+  var IDENT_RE = /^[A-Za-z_$][A-Za-z0-9_$]*/;
+  var NUMBER_RE = /^-?\d+(\.\d+)?$/;
+  function resolve(vals, src) {
+    const expr = String(src).trim();
+    if (!expr) return void 0;
+    if (expr[0] === "(" && expr[expr.length - 1] === ")" && parensWrapWhole(expr)) {
+      return resolve(vals, expr.slice(1, -1));
+    }
+    const eq = findTopLevelEquality(expr);
+    if (eq) {
+      const lv = resolve(vals, expr.slice(0, eq.index));
+      const rv = resolve(vals, expr.slice(eq.index + eq.op.length));
+      switch (eq.op) {
+        case "===":
+          return lv === rv;
+        case "!==":
+          return lv !== rv;
+        case "==":
+          return lv == rv;
+        default:
+          return lv != rv;
+      }
+    }
+    if (expr[0] === "!") return !resolve(vals, expr.slice(1));
+    if (expr === "true") return true;
+    if (expr === "false") return false;
+    if (expr === "null") return null;
+    if (expr === "undefined") return void 0;
+    if (NUMBER_RE.test(expr)) return Number(expr);
+    if (expr.length >= 2 && (expr[0] === '"' || expr[0] === "'") && expr[expr.length - 1] === expr[0]) {
+      return expr.slice(1, -1);
+    }
+    return resolvePath(vals, expr);
+  }
+  function parensWrapWhole(expr) {
+    let depth = 0;
+    for (let i = 0; i < expr.length - 1; i++) {
+      if (expr[i] === "(") depth++;
+      else if (expr[i] === ")") {
+        depth--;
+        if (depth === 0) return false;
+      }
+    }
+    return true;
+  }
+  function findTopLevelEquality(expr) {
+    let depth = 0;
+    for (let i = 0; i < expr.length; i++) {
+      const c = expr[i];
+      if (c === "[" || c === "(") depth++;
+      else if (c === "]" || c === ")") depth--;
+      else if (depth === 0 && (c === "=" || c === "!") && expr[i + 1] === "=") {
+        if (i > 0 && (expr[i - 1] === "=" || expr[i - 1] === "!")) continue;
+        if (!expr.slice(0, i).trim()) continue;
+        const op = expr[i + 2] === "=" ? c + "==" : c + "=";
+        return { index: i, op };
+      }
+    }
+    return null;
+  }
+  function resolvePath(vals, expr) {
+    const head = expr.match(IDENT_RE);
+    if (!head) return void 0;
+    let cur = vals == null ? void 0 : vals[head[0]];
+    let i = head[0].length;
+    while (i < expr.length) {
+      if (expr[i] === ".") {
+        const m = expr.slice(i + 1).match(IDENT_RE) || expr.slice(i + 1).match(/^\d+/);
+        if (!m) return void 0;
+        cur = cur == null ? void 0 : cur[m[0]];
+        i += 1 + m[0].length;
+      } else if (expr[i] === "[") {
+        let depth = 1;
+        let j = i + 1;
+        while (j < expr.length && depth > 0) {
+          if (expr[j] === "[") depth++;
+          else if (expr[j] === "]") {
+            depth--;
+            if (depth === 0) break;
+          }
+          j++;
+        }
+        if (depth !== 0) return void 0;
+        const key = resolve(vals, expr.slice(i + 1, j));
+        cur = cur == null ? void 0 : cur[key];
+        i = j + 1;
+      } else {
+        return void 0;
+      }
+    }
+    return cur;
+  }
+
+  // src/encode.ts
+  var CAMEL_ATTR = "sc-camel-";
+  var RAW_WRAP = {
+    select: "sc-raw-select",
+    table: "sc-raw-table",
+    tbody: "sc-raw-tbody",
+    thead: "sc-raw-thead",
+    tfoot: "sc-raw-tfoot",
+    tr: "sc-raw-tr",
+    td: "sc-raw-td",
+    th: "sc-raw-th",
+    caption: "sc-raw-caption"
+  };
+  var RAW_UNWRAP = Object.fromEntries(
+    Object.entries(RAW_WRAP).map(([k, v]) => [v, k])
+  );
+  var EVENT_MAP = {
+    onclick: "onClick",
+    onchange: "onChange",
+    oninput: "onInput",
+    onsubmit: "onSubmit",
+    onkeydown: "onKeyDown",
+    onkeyup: "onKeyUp",
+    onkeypress: "onKeyPress",
+    onmousedown: "onMouseDown",
+    onmouseup: "onMouseUp",
+    onmouseenter: "onMouseEnter",
+    onmouseleave: "onMouseLeave",
+    onfocus: "onFocus",
+    onblur: "onBlur",
+    ondoubleclick: "onDoubleClick",
+    oncontextmenu: "onContextMenu",
+    ondragstart: "onDragStart",
+    ondragenter: "onDragEnter",
+    ondragover: "onDragOver",
+    ondragleave: "onDragLeave",
+    ondragend: "onDragEnd",
+    ondrop: "onDrop"
+  };
+  var ATTRS = `(?:[^>"']|"[^"]*"|'[^']*')*`;
+  var IMPORT_SELF_CLOSE_RE = new RegExp(
+    "<(x-import|dc-import)(" + ATTRS + ")/>",
+    "gi"
+  );
+  var CAMEL_ATTR_RE = /(\s)([a-z]+[A-Z][A-Za-z0-9]*)(\s*=)/g;
+  function encodeCase(html) {
+    html = html.replace(
+      IMPORT_SELF_CLOSE_RE,
+      (_, t, a) => "<" + t + a + "></" + t + ">"
+    );
+    html = html.replace(/<helmet(\s|>)/gi, "<sc-helmet$1");
+    html = html.replace(/<\/helmet\s*>/gi, "</sc-helmet>");
+    html = html.replace(
+      CAMEL_ATTR_RE,
+      (_, sp, name, eq) => sp + CAMEL_ATTR + name.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase()) + eq
+    );
+    for (const [real, alias] of Object.entries(RAW_WRAP)) {
+      html = html.replace(
+        new RegExp("(</?)" + real + "(?=[\\s>])", "gi"),
+        "$1" + alias
+      );
+    }
+    return html;
+  }
+  function kebabToCamel(s) {
+    return s.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+  }
+  function cssToObj(css) {
+    const o = {};
+    for (const decl of css.split(";")) {
+      const i = decl.indexOf(":");
+      if (i < 0) continue;
+      const prop = decl.slice(0, i).trim();
+      o[prop.startsWith("--") ? prop : kebabToCamel(prop)] = decl.slice(i + 1).trim();
+    }
+    return o;
+  }
+  function compileAttr(raw) {
+    const whole = raw.match(/^\s*\{\{([\s\S]+?)\}\}\s*$/);
+    if (whole) {
+      const path = whole[1];
+      return (vals) => resolve(vals, path);
+    }
+    if (raw.includes("{{")) {
+      const parts = raw.split(/\{\{([\s\S]+?)\}\}/g);
+      return (vals) => parts.map((s, i) => i & 1 ? resolve(vals, s) ?? "" : s).join("");
+    }
+    return () => raw;
+  }
+
+  // src/compile.ts
+  function collectProps(node, isComponent, host) {
+    const propGetters = [];
+    const pseudoClasses = [];
+    let hintSize = null;
+    for (const { name, value } of [...node.attributes]) {
+      if (name === "sc-name" || name === "data-dc-tpl") continue;
+      let key = name;
+      if (key.startsWith(CAMEL_ATTR))
+        key = kebabToCamel(key.slice(CAMEL_ATTR.length));
+      if (key === "hint-size") {
+        hintSize = value;
+        continue;
+      }
+      if (key.startsWith("style-")) {
+        pseudoClasses.push(host.pseudoClass(key.slice(6), value));
+        continue;
+      }
+      if (isComponent) {
+        if (key.includes("-")) key = kebabToCamel(key);
+      } else {
+        if (key === "class") key = "className";
+        else if (key === "for") key = "htmlFor";
+        else if (key.startsWith("on"))
+          key = EVENT_MAP[key] || "on" + key[2].toUpperCase() + key.slice(3);
+      }
+      propGetters.push([key, compileAttr(value)]);
+    }
+    return { propGetters, pseudoClasses, hintSize };
+  }
+  var HOST_STYLE_PROPS = /* @__PURE__ */ new Set([
+    "position",
+    "left",
+    "right",
+    "top",
+    "bottom",
+    "inset",
+    "width",
+    "height",
+    "z-index",
+    "transform"
+  ]);
+  function hostPositionStyle(style) {
+    const all = typeof style === "string" ? cssToObj(style) : style != null && typeof style === "object" ? style : null;
+    if (!all) return void 0;
+    const out = {};
+    for (const [k, v] of Object.entries(all)) {
+      const kebab = k.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase());
+      if (HOST_STYLE_PROPS.has(kebab)) out[k] = v;
+    }
+    return Object.keys(out).length ? out : void 0;
+  }
+  function compileTemplate(html, host) {
+    const tpl = document.createElement("template");
+    //! nosemgrep: direct-inner-html-assignment
+    tpl.innerHTML = encodeCase(html);
+    let tplN = 0;
+    (function stamp(node) {
+      if (node.nodeType === Node.ELEMENT_NODE) {
+        node.setAttribute("data-dc-tpl", String(tplN++));
+      }
+      for (const c of node.childNodes) stamp(c);
+    })(tpl.content);
+    const builders = walkChildren(tpl.content, host);
+    const render = ((vals, ctx) => builders.map((b, i) => b(vals || {}, ctx, i)));
+    render.__annotated = tpl.innerHTML;
+    return render;
+  }
+  function walkChildren(node, host) {
+    return [...node.childNodes].map((c) => walk(c, host)).filter((b) => b != null);
+  }
+  function walk(node, host) {
+    if (node.nodeType === Node.TEXT_NODE) return walkText(node);
+    if (node.nodeType !== Node.ELEMENT_NODE) return null;
+    const el = node;
+    const tag = el.tagName.toLowerCase();
+    if (tag === "sc-for") return walkFor(el, host);
+    if (tag === "sc-if") return walkIf(el, host);
+    if (tag === "x-import") return walkXImport(el, host);
+    if (tag === "sc-helmet") return host.helmet(el);
+    if (tag === "dc-import") return walkComponent(el, host);
+    return walkElement(el, host);
+  }
+  var warnedHoles = /* @__PURE__ */ new Set();
+  function warnUnresolved(ctx, what) {
+    const key = (ctx?.__name || "?") + "\0" + what;
+    if (warnedHoles.has(key)) return;
+    warnedHoles.add(key);
+    console.warn("[dc-runtime] " + (ctx?.__name || "template") + ": " + what);
+  }
+  function walkText(node) {
+    const txt = node.nodeValue ?? "";
+    if (!txt.includes("{{")) {
+      if (!txt.trim() && !txt.includes(" ")) return null;
+      return () => txt;
+    }
+    const parts = txt.split(/\{\{([\s\S]+?)\}\}/g);
+    return (vals, ctx, key) => h(
+      getReact().Fragment,
+      { key },
+      ...parts.map((p, i) => {
+        if (!(i & 1)) return p;
+        const v = resolve(vals, p);
+        if (v === void 0) {
+          if (!ctx?.__streamingNow) {
+            if (document.body?.hasAttribute("data-dc-editor-on")) {
+              return h(
+                "span",
+                { key: i, className: "sc-interp sc-unresolved" },
+                "{{ " + p.trim() + " }}"
+              );
+            }
+            warnUnresolved(
+              ctx,
+              "{{ " + p.trim() + " }} never resolved \u2014 rendered as empty"
+            );
+            return null;
+          }
+          return h(
+            "span",
+            { key: i, className: "sc-interp sc-missing" },
+            p.trim()
+          );
+        }
+        if (getReact().isValidElement(v) || Array.isArray(v)) {
+          return h(getReact().Fragment, { key: i }, v);
+        }
+        if (v === null || typeof v === "boolean") return null;
+        return String(v);
+      })
+    );
+  }
+  function walkFor(el, host) {
+    const listGet = compileAttr(el.getAttribute("list") || "");
+    const asName = el.getAttribute("as") || "item";
+    const hintN = parseInt(el.getAttribute("hint-placeholder-count") || "0", 10);
+    const kids = walkChildren(el, host);
+    const listSrc = el.getAttribute("list") || "";
+    return (vals, ctx, key) => {
+      let list = listGet(vals);
+      if (!Array.isArray(list)) {
+        if (!ctx?.__streamingNow) {
+          if (list !== void 0 && list !== null) {
+            warnUnresolved(
+              ctx,
+              'sc-for list="' + listSrc + '" is not an array (' + typeof list + ")"
+            );
+          }
+          list = [];
+        } else {
+          list = hintN > 0 ? Array(hintN).fill(void 0) : [];
+        }
+      }
+      return h(
+        getReact().Fragment,
+        { key },
+        list.map((item, i) => {
+          const sub = { ...vals, [asName]: item, $index: i };
+          return h(
+            getReact().Fragment,
+            { key: i },
+            kids.map((b, j) => b(sub, ctx, j))
+          );
+        })
+      );
+    };
+  }
+  function walkIf(el, host) {
+    const valGet = compileAttr(el.getAttribute("value") || "");
+    const hintRaw = el.getAttribute("hint-placeholder-val");
+    const hintGet = hintRaw != null ? compileAttr(hintRaw) : null;
+    const kids = walkChildren(el, host);
+    return (vals, ctx, key) => {
+      let v = valGet(vals);
+      if (v === void 0 && hintGet && ctx?.__streamingNow) v = hintGet(vals);
+      return v ? h(
+        getReact().Fragment,
+        { key },
+        kids.map((b, j) => b(vals, ctx, j))
+      ) : null;
+    };
+  }
+  function walkComponent(el, host) {
+    const name = el.getAttribute("name") || el.getAttribute("component") || "";
+    el.removeAttribute("name");
+    el.removeAttribute("component");
+    const tplId = el.getAttribute("data-dc-tpl");
+    const styleRaw = el.getAttribute("style");
+    el.removeAttribute("style");
+    const styleGet = styleRaw != null ? compileAttr(styleRaw) : null;
+    const { propGetters, hintSize } = collectProps(el, true, host);
+    const kids = walkChildren(el, host);
+    return (vals, ctx, key) => {
+      const props = {
+        key,
+        __hintSize: hintSize,
+        __tplId: tplId,
+        __hostStyle: styleGet ? hostPositionStyle(styleGet(vals)) : void 0
+      };
+      for (const [k, g] of propGetters) props[k] = g(vals);
+      if (kids.length) props.children = kids.map((b, j) => b(vals, ctx, j));
+      return h(host.component(name), props);
+    };
+  }
+  function walkXImport(el, host) {
+    const globalNameGet = compileAttr(
+      el.getAttribute("component-from-global-scope") || ""
+    );
+    const exportNameGet = compileAttr(
+      el.getAttribute("component") || el.getAttribute("name") || ""
+    );
+    const url = el.getAttribute("from") || el.getAttribute("src") || el.getAttribute("import") || "";
+    const kind = /\.(jsx|tsx)(\?|#|$)/i.test(url) ? "jsx" : "js";
+    const tplId = el.getAttribute("data-dc-tpl");
+    const styleRaw = el.getAttribute("style");
+    el.removeAttribute("style");
+    const styleGet = styleRaw != null ? compileAttr(styleRaw) : null;
+    const wrap = tplId != null || styleGet != null;
+    const { propGetters, hintSize } = collectProps(el, true, host);
+    const hasContent = el.children.length > 0 || !!(el.textContent || "").trim();
+    const kids = hasContent ? walkChildren(el, host) : [];
+    const urlBindable = url.includes("{{");
+    if (url && !urlBindable) host.loadExternal(kind, url);
+    const evalName = (g, vals) => {
+      const v = g(vals);
+      const s = v == null ? "" : String(v);
+      return s.includes("{{") ? "" : s;
+    };
+    return (vals, ctx, key) => {
+      const globalName = evalName(globalNameGet, vals);
+      const name = globalName || evalName(exportNameGet, vals);
+      const C = !name || urlBindable ? null : globalName ? host.resolveExternalGlobal(url, globalName) : host.resolveExternal(url, name);
+      const hostStyle = styleGet ? hostPositionStyle(styleGet(vals)) : void 0;
+      const wrapper = wrap ? {
+        key,
+        className: "sc-host-x",
+        "data-dc-tpl": tplId,
+        style: hostStyle || { display: "contents" }
+      } : null;
+      if (!C) {
+        const error = urlBindable ? "x-import `from` cannot contain {{ \u2026 }} \u2014 module URLs are resolved at parse time; use a literal URL" : host.resolveExternalError(url, name);
+        const ph = host.placeholder({
+          key: wrapper ? void 0 : key,
+          name,
+          hintSize,
+          error
+        });
+        return wrapper ? h("div", wrapper, ph) : ph;
+      }
+      const props = wrapper ? {} : { key };
+      let unresolvedHole = false;
+      for (const [k, g] of propGetters) {
+        if (k === "component" || k === "componentFromGlobalScope" || k === "name" || k === "from" || k === "src" || k === "import") {
+          continue;
+        }
+        const v = g(vals);
+        if (v === void 0) unresolvedHole = true;
+        props[k] = v;
+      }
+      if (unresolvedHole && ctx?.__htmlStreamingNow) {
+        const ph = host.placeholder({
+          key: wrapper ? void 0 : key,
+          name,
+          hintSize,
+          error: null
+        });
+        return wrapper ? h("div", wrapper, ph) : ph;
+      }
+      if (kids.length) props.children = kids.map((b, j) => b(vals, ctx, j));
+      return wrapper ? h("div", wrapper, h(C, props)) : h(C, props);
+    };
+  }
+  function walkElement(el, host) {
+    const realTag = RAW_UNWRAP[el.localName] || el.localName;
+    const tplId = el.getAttribute("data-dc-tpl");
+    const { propGetters, pseudoClasses } = collectProps(el, false, host);
+    const kids = walkChildren(el, host);
+    return (vals, ctx, key) => {
+      const props = { key, "data-dc-tpl": tplId };
+      for (const [k, g] of propGetters) {
+        let v = g(vals);
+        if (k === "style" && typeof v === "string") v = cssToObj(v);
+        if ((k === "value" || k === "checked") && v === void 0) {
+          v = k === "checked" ? false : "";
+        }
+        props[k] = v;
+      }
+      if (pseudoClasses.length) {
+        props.className = [props.className, ...pseudoClasses].filter(Boolean).join(" ");
+      }
+      return h(realTag, props, ...kids.map((b, j) => b(vals, ctx, j)));
+    };
+  }
+
+  // src/logic.ts
+  var StreamableLogic = class {
+    constructor(props) {
+      __publicField(this, "props");
+      __publicField(this, "state", {});
+      /** Back-pointer to the wrapper component, installed after construction. */
+      __publicField(this, "__host");
+      this.props = props || {};
+    }
+    setState(update, cb) {
+      this.__host && this.__host.__setLogicState(update, cb);
+    }
+    forceUpdate() {
+      this.__host && this.__host.forceUpdate();
+    }
+    componentDidMount() {
+    }
+    componentDidUpdate(_prevProps) {
+    }
+    componentWillUnmount() {
+    }
+    /** The flat object the template renders against (merged over props). */
+    renderVals() {
+      return {};
+    }
+  };
+  function evalDcLogic(src) {
+    //! nosemgrep: eval-and-function-constructor
+    const fn = new Function(
+      "DCLogic",
+      "StreamableLogic",
+      "React",
+      src + '\n;return (typeof Component!=="undefined"&&Component)||undefined;\n//# sourceURL=component.js'
+    );
+    return fn(StreamableLogic, StreamableLogic, getReact());
+  }
+
+  // src/component.ts
+  function shallowEqual(a, b) {
+    if (!b) return false;
+    const ak = Object.keys(a).filter((k) => k !== "children");
+    const bk = Object.keys(b).filter((k) => k !== "children");
+    if (ak.length !== bk.length) return false;
+    for (const k of ak) if (a[k] !== b[k]) return false;
+    return true;
+  }
+  function Placeholder({
+    name,
+    hintSize,
+    streaming,
+    error
+  }) {
+    const [w, hgt] = (hintSize || "100%,60px").split(",");
+    return h(
+      "div",
+      {
+        className: "sc-placeholder" + (streaming ? " sc-streaming" : ""),
+        style: { width: w.trim(), height: hgt && hgt.trim() },
+        title: name
+      },
+      error ? h(
+        "div",
+        { className: "sc-placeholder-error" },
+        (name ? name + ": " : "") + error
+      ) : null
+    );
+  }
+  function hintToMin(hint) {
+    if (!hint) return void 0;
+    const [w, hgt] = hint.split(",");
+    return { minWidth: w.trim(), minHeight: hgt && hgt.trim() };
+  }
+  function createComponentFactory(registry, ensureFetched) {
+    const React = getReact();
+    const AncestorContext = React.createContext([]);
+    class StreamableComponent extends React.Component {
+      constructor(props) {
+        super(props);
+        __publicField(this, "__name");
+        __publicField(this, "__sub");
+        __publicField(this, "__needsDidMount", false);
+        /** Snapshot of the registry's streaming flags taken at render time —
+         *  builders read it off the RenderCtx (this) to pick placeholder vs
+         *  render-nothing for unresolved values. */
+        __publicField(this, "__streamingNow", false);
+        __publicField(this, "__htmlStreamingNow", false);
+        /** When a construct throws, remember the (class, registry.ver, props)
+         *  triple so render-time reconcile doesn't re-attempt it on every parent
+         *  re-render. A registry bump (new class, template, external module
+         *  resolving via bumpAll) changes `ver` and breaks the memo so an
+         *  env-dependent constructor can self-heal. */
+        __publicField(this, "__failedLogic", null);
+        __publicField(this, "__failedUserProps", null);
+        __publicField(this, "__failedVer", -1);
+        /** Per-instance constructor error — kept here (not on the registry entry)
+         *  so one instance's successful construct can't hide a sibling's failure,
+         *  and a construct can never wipe an eval error `updateJs` recorded on
+         *  `r.logicError`. */
+        __publicField(this, "__ctorError", null);
+        __publicField(this, "logic");
+        this.__name = props.__name;
+        this.state = { __v: 0, __err: null };
+        this.__sub = () => {
+          if (this.state.__err) this.setState({ __err: null });
+          this.forceUpdate();
+        };
+        this.__makeLogic(registry.get(this.__name).Logic, null);
+        ensureFetched(this.__name);
+      }
+      /** Error-boundary hook: a render crash anywhere in this DC's subtree
+       *  (its own template, an x-import'd component, a child DC without its
+       *  own deeper boundary) lands here instead of unmounting the page. */
+      static getDerivedStateFromError(e) {
+        return { __err: e instanceof Error && e.message ? e.message : String(e) };
+      }
+      componentDidCatch(e, info) {
+        console.error(
+          "[dc-runtime] render error in <" + this.__name + ">:",
+          e,
+          info?.componentStack || ""
+        );
+      }
+      /** Instantiate the logic class (or the no-op base) and adopt `prevState`
+       *  over its initial state — used both at mount and on hot-swap. */
+      __makeLogic(Logic, prevState) {
+        const L = Logic || StreamableLogic;
+        try {
+          this.logic = new L(this.__userProps());
+          this.__failedLogic = null;
+          this.__failedUserProps = null;
+          this.__ctorError = null;
+        } catch (e) {
+          console.error(e);
+          this.__failedLogic = Logic;
+          this.__failedUserProps = this.__userProps();
+          this.__failedVer = registry.get(this.__name).ver;
+          this.__ctorError = this.__name + ": " + (e instanceof Error && e.message ? e.message : String(e));
+          this.logic = new StreamableLogic(
+            this.__userProps()
+          );
+        }
+        this.logic.__host = this;
+        if (prevState)
+          this.logic.state = { ...this.logic.state || {}, ...prevState };
+      }
+      /** The props the author's logic + template see — internal __-prefixed
+       *  wiring stripped. */
+      __userProps() {
+        const { __name, __hintSize, __tplId, __hostStyle, ...rest } = this.props;
+        return rest;
+      }
+      __setLogicState(update, cb) {
+        const prev = this.logic.state;
+        const patch = typeof update === "function" ? update(prev) : update;
+        this.logic.state = { ...prev, ...patch };
+        this.setState((s) => ({ __v: s.__v + 1 }), cb);
+      }
+      /** Swap the logic instance when the registry's Logic class changed
+       *  (streaming completion, hot reload). State carries over; didMount
+       *  re-fires after the swap commits so refs exist. */
+      __reconcileLogic() {
+        const r = registry.get(this.__name);
+        const Next = r.Logic;
+        const Cur = this.logic.constructor;
+        if (Next === Cur || !Next && Cur === StreamableLogic || Next === this.__failedLogic && r.ver === this.__failedVer && shallowEqual(this.__userProps(), this.__failedUserProps)) {
+          return;
+        }
+        if (!this.__needsDidMount) {
+          try {
+            this.logic.componentWillUnmount();
+          } catch (e) {
+            console.error(e);
+          }
+        }
+        this.__makeLogic(Next, this.logic.state);
+        this.__needsDidMount = true;
+      }
+      componentDidMount() {
+        registry.get(this.__name).subs.add(this.__sub);
+        try {
+          this.logic.componentDidMount();
+        } catch (e) {
+          console.error(e);
+        }
+      }
+      componentDidUpdate(prevProps) {
+        this.logic.props = this.__userProps();
+        if (this.__needsDidMount) {
+          if (this.state.__err || !registry.get(this.__name).tpl) return;
+          this.__needsDidMount = false;
+          try {
+            this.logic.componentDidMount();
+          } catch (e) {
+            console.error(e);
+          }
+        } else {
+          try {
+            this.logic.componentDidUpdate(prevProps);
+          } catch (e) {
+            console.error(e);
+          }
+        }
+      }
+      componentWillUnmount() {
+        registry.get(this.__name).subs.delete(this.__sub);
+        if (!this.__needsDidMount) {
+          try {
+            this.logic.componentWillUnmount();
+          } catch (e) {
+            console.error(e);
+          }
+        }
+      }
+      render() {
+        const r = registry.get(this.__name);
+        const cls = "sc-host" + (r.htmlStreaming ? " sc-streaming-html" : "") + (r.jsStreaming ? " sc-streaming-js" : "");
+        const hintStyle = r.htmlStreaming ? hintToMin(this.props.__hintSize) : void 0;
+        const hostStyle = this.props.__hostStyle || hintStyle ? { ...hintStyle || {}, ...this.props.__hostStyle || {} } : void 0;
+        const hostBase = {
+          className: cls,
+          style: hostStyle,
+          "data-sc-name": this.__name,
+          "data-dc-tpl": this.props.__tplId
+        };
+        const chain = Array.isArray(this.context) ? this.context : [];
+        if (chain.includes(this.__name)) {
+          const cycle = [
+            ...chain.slice(chain.indexOf(this.__name)),
+            this.__name
+          ].join(" \u2192 ");
+          return h(
+            "div",
+            { ...hostBase, className: cls + " sc-has-error" },
+            h(Placeholder, {
+              name: this.__name,
+              hintSize: this.props.__hintSize,
+              error: "circular import: " + cycle
+            })
+          );
+        }
+        if (this.state.__err) {
+          return h(
+            "div",
+            { ...hostBase, className: cls + " sc-has-error" },
+            h(
+              "div",
+              { className: "sc-logic-error" },
+              this.__name + ": " + this.state.__err
+            ),
+            h(Placeholder, {
+              name: this.__name,
+              hintSize: this.props.__hintSize,
+              error: this.state.__err
+            })
+          );
+        }
+        this.__reconcileLogic();
+        if (!r.tpl) {
+          return h(
+            "div",
+            hostBase,
+            h(Placeholder, { name: this.__name, hintSize: this.props.__hintSize })
+          );
+        }
+        const userProps = this.__userProps();
+        this.logic.props = userProps;
+        let vals = userProps;
+        let renderErr = r.logicError || this.__ctorError;
+        try {
+          vals = { ...userProps, ...this.logic.renderVals() || {} };
+        } catch (e) {
+          console.error(e);
+          renderErr = this.__name + ".renderVals(): " + (e instanceof Error && e.message ? e.message : String(e));
+        }
+        this.__streamingNow = !!(r.htmlStreaming || r.jsStreaming);
+        this.__htmlStreamingNow = !!r.htmlStreaming;
+        return h(
+          "div",
+          { ...hostBase, className: cls + (renderErr ? " sc-has-error" : "") },
+          renderErr && h("div", { className: "sc-logic-error" }, renderErr),
+          h(
+            AncestorContext.Provider,
+            { value: [...chain, this.__name] },
+            r.tpl(vals, this)
+          )
+        );
+      }
+    }
+    __publicField(StreamableComponent, "contextType", AncestorContext);
+    const named = /* @__PURE__ */ new Map();
+    function getDC(name) {
+      const hit = named.get(name);
+      if (hit) return hit;
+      function Dispatcher(p) {
+        const [, setTick] = React.useState(0);
+        React.useEffect(() => {
+          const sub = () => setTick((n) => n + 1);
+          registry.get(name).subs.add(sub);
+          return () => {
+            registry.get(name).subs.delete(sub);
+          };
+        }, []);
+        ensureFetched(name);
+        return h(StreamableComponent, { ...p, __name: name });
+      }
+      Dispatcher.displayName = name;
+      named.set(name, Dispatcher);
+      return Dispatcher;
+    }
+    return {
+      getDC,
+      StreamableComponent
+    };
+  }
+
+  // src/external.ts
+  var isCustomElementName = (n) => !n.includes(".") && n.includes("-");
+  function isRenderableType(g) {
+    if (typeof g === "function") return !isElementClass(g);
+    return typeof g === "object" && g !== null && typeof g.$$typeof === "symbol";
+  }
+  function resolveDottedPath(root, name) {
+    let cur = root;
+    for (const seg of name.split(".")) {
+      if (cur == null) return void 0;
+      cur = cur[seg];
+    }
+    return cur;
+  }
+  var BABEL_URL = "https://unpkg.com/@babel/standalone@7.26.4/babel.min.js";
+  var GLOBAL_POLL_INTERVAL_MS = 50;
+  var GLOBAL_POLL_TIMEOUT_MS = 3e4;
+  function createExternalModules(onResolved) {
+    const cache = /* @__PURE__ */ new Map();
+    let babelLoading = null;
+    const reportedMissing = /* @__PURE__ */ new Map();
+    const polling = /* @__PURE__ */ new Set();
+    function ensureBabel() {
+      if (window.Babel) return Promise.resolve();
+      if (babelLoading) return babelLoading;
+      babelLoading = new Promise((res, rej) => {
+        const s = document.createElement("script");
+        s.src = BABEL_URL;
+        s.crossOrigin = "anonymous";
+        s.onload = () => res();
+        s.onerror = rej;
+        document.head.appendChild(s);
+      });
+      return babelLoading;
+    }
+    function load(kind, url) {
+      if (cache.has(url)) return;
+      cache.set(url, null);
+      console.info("[dc-runtime] x-import: loading", url, "(" + kind + ")");
+      const ready = kind === "jsx" ? ensureBabel() : Promise.resolve();
+      ready.then(() => fetch(url)).then((r) => {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.text();
+      }).then((src) => {
+        const code = kind === "jsx" ? window.Babel.transform(src, {
+          filename: url,
+          presets: ["react", "typescript"]
+        }).code : src;
+        const module = { exports: {} };
+        const before = new Set(Object.keys(window));
+        //! nosemgrep: eval-and-function-constructor
+        new Function("React", "module", "exports", "require", code)(
+          getReact(),
+          module,
+          module.exports,
+          () => ({})
+        );
+        const globals = {};
+        for (const k of Object.keys(window)) {
+          if (!before.has(k) && typeof window[k] === "function") {
+            globals[k] = window[k];
+          }
+        }
+        cache.set(url, { mod: module.exports, globals });
+        console.info(
+          "[dc-runtime] x-import: loaded",
+          url,
+          "\u2014 exports:",
+          Object.keys(module.exports),
+          "window globals:",
+          Object.keys(globals)
+        );
+        onResolved();
+      }).catch((e) => {
+        cache.set(url, {
+          mod: {},
+          globals: {},
+          error: "failed to load: " + (e instanceof Error && e.message ? e.message : String(e))
+        });
+        console.error(
+          "[dc-runtime] x-import: FAILED to load",
+          url,
+          "(" + kind + ")",
+          e
+        );
+        onResolved();
+      });
+    }
+    function resolve2(url, name) {
+      const entry = cache.get(url);
+      if (!entry) return null;
+      const { mod, globals } = entry;
+      const C = mod && mod[name] || globals && globals[name] || typeof window !== "undefined" && window[name] || mod && mod.default;
+      if (typeof C === "function") return C;
+      const key = url + "\0" + name;
+      if (!reportedMissing.has(key)) {
+        reportedMissing.set(
+          key,
+          entry.error || 'no export named "' + name + '" (has: ' + Object.keys(mod).join(", ") + ")"
+        );
+        console.error(
+          "[dc-runtime] x-import: module",
+          url,
+          "loaded but has no component named",
+          JSON.stringify(name),
+          "\u2014 available exports:",
+          Object.keys(mod),
+          "window globals:",
+          Object.keys(globals),
+          ". The module must `module.exports = {" + name + "}` or set `window." + name + "`."
+        );
+      }
+      return null;
+    }
+    function waitForGlobal(name) {
+      if (polling.has(name)) return;
+      polling.add(name);
+      const started = Date.now();
+      const isCE = isCustomElementName(name);
+      const tick = () => {
+        const found = isCE ? customElements.get(name) : isRenderableType(resolveDottedPath(window, name));
+        if (found) {
+          polling.delete(name);
+          onResolved();
+          return;
+        }
+        if (Date.now() - started >= GLOBAL_POLL_TIMEOUT_MS) {
+          console.warn(
+            "[dc-runtime] x-import: global",
+            JSON.stringify(name),
+            "never appeared on window after " + GLOBAL_POLL_TIMEOUT_MS + "ms"
+          );
+          return;
+        }
+        setTimeout(tick, GLOBAL_POLL_INTERVAL_MS);
+      };
+      setTimeout(tick, GLOBAL_POLL_INTERVAL_MS);
+    }
+    function resolveGlobal(url, name) {
+      const isCE = isCustomElementName(name);
+      if (!url) {
+        if (isCE) {
+          if (customElements.get(name)) return name;
+          waitForGlobal(name);
+          return null;
+        }
+        const g2 = resolveDottedPath(window, name);
+        if (isRenderableType(g2)) return g2;
+        waitForGlobal(name);
+        return null;
+      }
+      const entry = cache.get(url);
+      if (!entry) return null;
+      if (isCE && customElements.get(name)) return name;
+      const g = entry.globals[name] ?? resolveDottedPath(window, name);
+      if (isRenderableType(g)) return g;
+      if (name.includes(".")) return null;
+      const key = url + "\0global\0" + name;
+      if (!reportedMissing.has(key)) {
+        reportedMissing.set(key, null);
+        if (isCE && !customElements.get(name)) {
+          console.warn(
+            "[dc-runtime] x-import:",
+            url,
+            "loaded but no custom element",
+            JSON.stringify(name),
+            "is registered and window." + name + " is not a function \u2014 rendering <" + name + "> as an unknown element."
+          );
+        }
+      }
+      return name;
+    }
+    function getError(url, name) {
+      const entry = cache.get(url);
+      if (entry?.error) return entry.error;
+      return reportedMissing.get(url + "\0" + name) || null;
+    }
+    return { load, resolve: resolve2, resolveGlobal, getError };
+  }
+  function isElementClass(g) {
+    try {
+      return typeof g === "function" && typeof HTMLElement !== "undefined" && g.prototype instanceof HTMLElement;
+    } catch {
+      return false;
+    }
+  }
+
+  // src/atomics.ts
+  var ATOMIC_CSS = (
+    // layout
+    ".fx{display:flex}.col{display:flex;flex-direction:column}.grid{display:grid}.ac{align-items:center}.jc{justify-content:center}.jb{justify-content:space-between}.f1{flex:1}.noshrink{flex-shrink:0}.wrap{flex-wrap:wrap}.fw5{font-weight:500}.fw6{font-weight:600}.fw7{font-weight:700}.fw8{font-weight:800}.fs11{font-size:11px}.fs12{font-size:12px}.fs13{font-size:13px}.fs14{font-size:14px}.fs15{font-size:15px}.fs16{font-size:16px}.fs20{font-size:20px}.fs22{font-size:22px}.upper{text-transform:uppercase}.tc{text-align:center}.nowrap{white-space:nowrap}.gap8{gap:8px}.gap10{gap:10px}.gap12{gap:12px}.gap16{gap:16px}.gap24{gap:24px}.m0{margin:0}.mt8{margin-top:8px}.mt12{margin-top:12px}.mt16{margin-top:16px}.mb8{margin-bottom:8px}.mb12{margin-bottom:12px}.mb16{margin-bottom:16px}.posrel{position:relative}.posabs{position:absolute}.round{border-radius:50%}.ohide{overflow:hidden}.bbox{box-sizing:border-box}.pointer{cursor:pointer}.w100{width:100%}.b0{border:none}"
+  );
+
+  // src/helmet.ts
+  function createHelmetManager(doc, isStreaming) {
+    const mounted = /* @__PURE__ */ new Set();
+    const live = /* @__PURE__ */ new Map();
+    function compile(node) {
+      const raw = [...node.children];
+      const helmetClosed = node.nextSibling != null || node.parentNode?.nextSibling != null;
+      if (node.hasAttribute("data-dc-atomics") && !mounted.has("__dc-atomics")) {
+        mounted.add("__dc-atomics");
+        const el = doc.createElement("style");
+        el.id = "__dc-atomics";
+        el.textContent = ATOMIC_CSS;
+        doc.head.appendChild(el);
+      }
+      return (_vals, ctx) => {
+        const name = ctx && ctx.__name || "";
+        const streaming = !!(name && isStreaming(name));
+        for (let i = 0; i < raw.length; i++) {
+          const child = raw[i];
+          const tag = child.tagName;
+          const mayBePartial = streaming && !helmetClosed && i === raw.length - 1;
+          if (tag === "SCRIPT") {
+            if (mayBePartial) continue;
+            const key = "SCRIPT|" + (child.getAttribute("src") || child.textContent || "");
+            if (mounted.has(key)) continue;
+            mounted.add(key);
+            const el = doc.createElement("script");
+            for (const { name: an, value } of [...child.attributes])
+              el.setAttribute(an, value);
+            if (child.textContent) el.textContent = child.textContent;
+            doc.head.appendChild(el);
+          } else if (tag === "LINK" || tag === "META") {
+            if (mayBePartial) continue;
+            const key = tag + "|" + (child.getAttribute("href") || child.getAttribute("src") || child.outerHTML);
+            if (mounted.has(key)) continue;
+            mounted.add(key);
+            doc.head.appendChild(child.cloneNode(true));
+          } else {
+            const key = name + "|" + i;
+            let el = live.get(key);
+            if (!el || el.tagName !== tag) {
+              if (el) el.remove();
+              el = doc.createElement(tag.toLowerCase());
+              live.set(key, el);
+              doc.head.appendChild(el);
+            }
+            for (const { name: an, value } of [...child.attributes]) {
+              if (el.getAttribute(an) !== value) el.setAttribute(an, value);
+            }
+            if (el.textContent !== child.textContent)
+              el.textContent = child.textContent;
+          }
+        }
+        return null;
+      };
+    }
+    return { compile };
+  }
+
+  // src/pseudo.ts
+  function createPseudoSheet(doc) {
+    let el = null;
+    const cache = /* @__PURE__ */ new Map();
+    let n = 0;
+    return (pseudo, css) => {
+      const k = pseudo + "|" + css;
+      const hit = cache.get(k);
+      if (hit) return hit;
+      if (!el) {
+        el = doc.createElement("style");
+        doc.head.appendChild(el);
+      }
+      const cls = "scp" + (n++).toString(36);
+      const sel = pseudo === "before" || pseudo === "after" ? "." + cls + "::" + pseudo : "." + cls + ":" + pseudo;
+      el.sheet.insertRule(sel + "{" + css + "}", el.sheet.cssRules.length);
+      cache.set(k, cls);
+      return cls;
+    };
+  }
+
+  // src/registry.ts
+  function createRegistry() {
+    const entries = /* @__PURE__ */ Object.create(null);
+    function get(name) {
+      return entries[name] || (entries[name] = {
+        html: "",
+        tpl: null,
+        Logic: null,
+        jsStreaming: false,
+        htmlStreaming: false,
+        ver: 0,
+        subs: /* @__PURE__ */ new Set(),
+        fetched: false
+      });
+    }
+    function bump(name) {
+      const r = get(name);
+      r.ver++;
+      for (const fn of r.subs) fn();
+    }
+    return {
+      entries,
+      get,
+      bump,
+      bumpAll() {
+        for (const n in entries) bump(n);
+      }
+    };
+  }
+
+  // src/runtime.ts
+  var COMPONENT_DIR = ".";
+  function createRuntime(doc = document) {
+    const registry = createRegistry();
+    const pseudoClass = createPseudoSheet(doc);
+    const helmet = createHelmetManager(
+      doc,
+      (name) => registry.get(name).htmlStreaming
+    );
+    const external = createExternalModules(() => registry.bumpAll());
+    const factory = createComponentFactory(registry, ensureFetched);
+    const host = {
+      component: (name) => factory.getDC(name),
+      placeholder: (props) => h(Placeholder, props),
+      helmet: (node) => helmet.compile(node),
+      loadExternal: (kind, url) => external.load(kind, url),
+      resolveExternal: (url, name) => external.resolve(url, name),
+      resolveExternalGlobal: (url, name) => external.resolveGlobal(url, name),
+      resolveExternalError: (url, name) => external.getError(url, name),
+      pseudoClass
+    };
+    function ensureFetched(name) {
+      const r = registry.get(name);
+      if (r.fetched) return;
+      r.fetched = true;
+      const url = COMPONENT_DIR + "/" + encodeURIComponent(name) + ".dc.html";
+      fetch(url).then((res) => {
+        if (!res.ok) {
+          console.error(
+            "[dc-runtime] sibling fetch for <" + name + "/> failed:",
+            url,
+            "returned",
+            res.status,
+            "\u2014 the reference renders as an empty placeholder."
+          );
+          return "";
+        }
+        return res.text();
+      }).then((t) => {
+        if (!t) return;
+        const parsed = parseDcText(t);
+        if (!parsed) {
+          console.error(
+            "[dc-runtime] sibling fetch for <" + name + "/>:",
+            url,
+            "has no <x-dc> block \u2014 not a Design Component."
+          );
+          return;
+        }
+        if (parsed.props) r.propsMeta = parsed.props;
+        if (parsed.preview) r.preview = parsed.preview;
+        if (parsed.template && !r.html) updateHtml(name, parsed.template);
+        if (parsed.js && !r.Logic) updateJs(name, parsed.js);
+      }).catch(
+        (e) => console.error(
+          "[dc-runtime] sibling fetch for <" + name + "/> threw:",
+          url,
+          e
+        )
+      );
+    }
+    function updateHtml(name, html) {
+      const r = registry.get(name);
+      r.html = html;
+      try {
+        r.tpl = compileTemplate(html, host);
+      } catch (e) {
+        console.error("[dc-runtime] template compile FAILED for", name, e);
+      }
+      registry.bump(name);
+    }
+    function updateJs(name, src) {
+      const r = registry.get(name);
+      const seq = r.jsSeq = (r.jsSeq || 0) + 1;
+      try {
+        const Cls = evalDcLogic(src);
+        if (r.jsSeq !== seq) return;
+        if (typeof Cls !== "function") {
+          r.logicError = name + ".dc.html: <script data-dc-script> must define `class Component extends DCLogic`";
+        } else {
+          r.logicError = null;
+          r.Logic = Cls;
+        }
+      } catch (e) {
+        if (r.jsSeq !== seq) return;
+        console.error(
+          "[dc-runtime] logic class eval FAILED for",
+          name,
+          "\u2014 the template renders with props only.",
+          e
+        );
+        r.logicError = name + ": " + (e instanceof Error && e.message ? e.message : String(e));
+      }
+      registry.bump(name);
+    }
+    function setStreaming(name, kind, on) {
+      const r = registry.get(name);
+      if (kind === "html") r.htmlStreaming = !!on;
+      else r.jsStreaming = !!on;
+      let any = false;
+      for (const n in registry.entries) {
+        const e = registry.entries[n];
+        if (e && (e.htmlStreaming || e.jsStreaming)) {
+          any = true;
+          break;
+        }
+      }
+      doc.documentElement.classList.toggle("sc-dc-streaming", any);
+      registry.bump(name);
+    }
+    function dcUpdate(name, kind, content, streaming) {
+      if (streaming) registry.get(name).fetched = true;
+      if (kind === "html") {
+        setStreaming(name, "html", !!streaming);
+        updateHtml(name, content);
+      } else if (kind === "js") {
+        setStreaming(name, "js", !!streaming);
+        if (!streaming) updateJs(name, content);
+      } else if (kind === "props") {
+        const { props, preview } = parseDataProps(content);
+        const r = registry.get(name);
+        r.propsMeta = props ?? void 0;
+        r.preview = preview;
+        registry.bump(name);
+      }
+    }
+    function setProps(name, overrides) {
+      registry.get(name).propOverrides = overrides && typeof overrides === "object" ? { ...overrides } : null;
+      registry.bump(name);
+    }
+    function adoptParsed(name, parsed) {
+      if (!parsed) return;
+      const r = registry.get(name);
+      if (parsed.props) r.propsMeta = parsed.props;
+      if (parsed.preview) r.preview = parsed.preview;
+      if (parsed.template) updateHtml(name, parsed.template);
+      if (parsed.js) updateJs(name, parsed.js);
+    }
+    return {
+      registry,
+      getDC: factory.getDC,
+      updateHtml,
+      updateJs,
+      dcUpdate,
+      setProps,
+      adoptParsed,
+      markFetched: (name) => {
+        registry.get(name).fetched = true;
+      },
+      annotatedTemplate: (name) => {
+        const r = registry.get(name);
+        return r.tpl && r.tpl.__annotated || null;
+      },
+      templateSource: (name) => registry.get(name).html || null,
+      StreamableLogic
+    };
+  }
+
+  // src/index.ts
+  var REACT_URL = "https://unpkg.com/react@18.3.1/umd/react.production.min.js";
+  var REACT_SRI = "sha384-DGyLxAyjq0f9SPpVevD6IgztCFlnMF6oW/XQGmfe+IsZ8TqEiDrcHkMLKI6fiB/Z";
+  var REACT_DOM_URL = "https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js";
+  var REACT_DOM_SRI = "sha384-gTGxhz21lVGYNMcdJOyq01Edg0jhn/c22nsx0kyqP0TxaV5WVdsSH1fSDUf5YJj1";
+  function hideRawTemplate() {
+    const s = document.createElement("style");
+    s.textContent = "x-dc{display:none!important}";
+    document.head.appendChild(s);
+  }
+  function loadScript(src, integrity) {
+    return new Promise((resolve2, reject) => {
+      //! nosemgrep: create-script-element
+      const s = document.createElement("script");
+      s.src = src;
+      s.integrity = integrity;
+      s.crossOrigin = "anonymous";
+      s.async = false;
+      s.onload = () => resolve2();
+      s.onerror = () => reject(new Error(`failed to load ${src}`));
+      document.head.appendChild(s);
+    });
+  }
+  function loadReactUmd() {
+    const w = window;
+    if (w.React && w.ReactDOM) return Promise.resolve();
+    return Promise.all([
+      loadScript(REACT_URL, REACT_SRI),
+      loadScript(REACT_DOM_URL, REACT_DOM_SRI)
+    ]).then(() => void 0);
+  }
+  function init() {
+    const runtime = createRuntime(document);
+    let rootName = "Root";
+    const baseCss = document.createElement("style");
+    baseCss.textContent = BASE_CSS;
+    document.head.prepend(baseCss);
+    const notifyHost = () => {
+      if (window.parent === window) return;
+      const r = runtime.registry.entries[rootName];
+      try {
+        window.parent.postMessage(
+          {
+            type: "__dc_booted",
+            rootName,
+            propsMeta: r && r.propsMeta || null,
+            preview: r && r.preview || null
+          },
+          "*"
+        );
+      } catch {
+      }
+    };
+    const api = {
+      __dcUpdate: (name, kind, content, streaming) => {
+        runtime.dcUpdate(name, kind, content, streaming);
+        if (name === rootName && !streaming && kind === "props") notifyHost();
+      },
+      __dcSetProps: (name, overrides) => runtime.setProps(name, overrides),
+      /** Name of the component currently mounted as the page root — DC tools
+       *  push their template-stream here when targeting "the open page". */
+      __dcRootName: () => rootName,
+      /** Editor bridge — the encoded, `data-dc-tpl`-annotated template source.
+       *  The host editor parses this into its own template DOM so it can map a
+       *  rendered node (carrying the same `data-dc-tpl`) back to the source
+       *  node that emitted it. Returns the encoded form (`<sc-comp>`,
+       *  `sc-camel-*` attrs); the editor decodes on serialize. */
+      __dcAnnotatedTemplate: (name) => runtime.annotatedTemplate(name),
+      /** Editor bridge — the *original* (decoded) template source. */
+      __dcTemplateSource: (name) => runtime.templateSource(name),
+      __dcBoot: () => {
+        rootName = boot(runtime, document) ?? rootName;
+        notifyHost();
+      },
+      __dcRegistry: runtime.registry.entries,
+      getDC: (name) => runtime.getDC(name),
+      // `DCLogic` is the documented base class name; `StreamableLogic` is the
+      // implementation alias kept for any project that already references it.
+      DCLogic: runtime.StreamableLogic,
+      StreamableLogic: runtime.StreamableLogic
+    };
+    Object.assign(window, api);
+    if (document.readyState !== "loading") api.__dcBoot();
+    else document.addEventListener("DOMContentLoaded", () => api.__dcBoot());
+  }
+  hideRawTemplate();
+  loadReactUmd().then(init).catch((err) => {
+    console.error("[dc] failed to load React or boot:", err);
+    throw err;
+  });
+})();
+
+</script>
+</head>
+<body>
+<div id="auth-overlay" style="position:fixed;inset:0;z-index:9999;background:#0d2137;display:flex;align-items:center;justify-content:center;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;">
+  <div style="background:#fff;border-radius:16px;padding:40px 36px;width:340px;box-shadow:0 12px 40px rgba(0,0,0,.5);">
+    <div style="text-align:center;margin-bottom:28px;">
+      <div style="font-size:36px;margin-bottom:10px;">📊</div>
+      <div style="font-size:21px;font-weight:700;color:#0d2137;margin-bottom:4px;">Presupuesto Familiar</div>
+      <div style="font-size:13px;color:#888;">Inicia sesión para continuar</div>
+    </div>
+    <input id="auth-email" type="email" placeholder="Correo electrónico" autocomplete="email" style="width:100%;padding:11px 14px;border:1.5px solid #ddd;border-radius:8px;font-size:14px;margin-bottom:12px;outline:none;box-sizing:border-box;" />
+    <input id="auth-pass" type="password" placeholder="Contraseña" autocomplete="current-password" style="width:100%;padding:11px 14px;border:1.5px solid #ddd;border-radius:8px;font-size:14px;margin-bottom:12px;outline:none;box-sizing:border-box;" />
+    <div id="auth-error" style="display:none;background:#fff3f3;color:#c62828;font-size:13px;padding:9px 13px;border-radius:7px;margin-bottom:12px;border:1px solid #fcc;"></div>
+    <button id="auth-btn" onclick="doLogin()" style="width:100%;padding:12px;background:#1a73e8;color:#fff;border:none;border-radius:8px;font-size:15px;font-weight:600;cursor:pointer;letter-spacing:.2px;">Entrar</button>
+  </div>
+</div>
+<x-dc>
+
+<helmet>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <style>
+    html,body{height:100%;margin:0;padding:0;-webkit-font-smoothing:antialiased}
+    *{box-sizing:border-box}
+    input,select,button,textarea{font-family:inherit;font-size:inherit}
+    input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+    input[type=number]{-moz-appearance:textfield}
+    ::-webkit-scrollbar{width:4px;height:4px}
+    ::-webkit-scrollbar-thumb{background:#c0c9d6;border-radius:2px}
+  </style>
+</helmet>
+
+<input type="file" id="__imp_file" accept=".json" onChange="{{ onImportFile }}" style="display:none" />
+
+<div style="display:flex;height:100vh;overflow:hidden;background:#f0f4f8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px;color:#202124;">
+
+  <!-- SIDEBAR -->
+  <aside style="{{ sidebarStyle }}">
+    <div style="padding:18px 14px 14px;border-bottom:1px solid rgba(255,255,255,.1);flex-shrink:0;">
+      <div style="font-size:17px;font-weight:700;color:#fff;">💶 Presupuesto</div>
+      <div style="font-size:10px;color:rgba(255,255,255,.4);margin-top:2px;letter-spacing:.6px;">14 MESES · MADRID</div>
+    </div>
+    <nav style="padding:8px;flex:1;overflow-y:auto;">
+      <sc-for list="{{ navItems }}" as="item" hint-placeholder-count="3">
+        <div onClick="{{ item.onClick }}" style="{{ item.style }}" style-hover="background:rgba(255,255,255,.18) !important;color:#fff !important;">
+          <span style="font-size:16px;width:22px;text-align:center;">{{ item.icon }}</span>
+          <span style="font-size:13px;font-weight:500;">{{ item.label }}</span>
+        </div>
+      </sc-for>
+    </nav>
+    <div style="padding:10px 14px;border-top:1px solid rgba(255,255,255,.1);flex-shrink:0;">
+      <div style="font-size:10px;color:rgba(255,255,255,.4);letter-spacing:.6px;margin-bottom:4px;">MES ACTIVO</div>
+      <div style="font-size:15px;font-weight:700;color:#fff;">{{ activeMonthLabel }}</div>
+      <div style="font-size:11px;color:rgba(255,255,255,.35);margin-top:1px;">Mes {{ activeMonthNum }} de 14</div>
+    </div>
+    <div style="padding:8px;border-top:1px solid rgba(255,255,255,.1);display:flex;flex-direction:column;gap:5px;flex-shrink:0;">
+      <button onClick="{{ onExport }}" style="background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);color:rgba(255,255,255,.65);padding:6px 10px;border-radius:5px;font-size:12px;cursor:pointer;text-align:left;transition:background .15s,color .15s;" style-hover="background:rgba(255,255,255,.16) !important;color:#fff !important;">⬇ Exportar JSON</button>
+      <button onClick="{{ onImport }}" style="background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);color:rgba(255,255,255,.65);padding:6px 10px;border-radius:5px;font-size:12px;cursor:pointer;text-align:left;transition:background .15s,color .15s;" style-hover="background:rgba(255,255,255,.16) !important;color:#fff !important;">⬆ Importar JSON</button>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main style="{{ mainStyle }}">
+
+    <sc-if value="{{ isLoading }}" hint-placeholder-val="{{ true }}">
+      <div style="display:flex;align-items:center;justify-content:center;height:100%;color:#9aa0a6;font-size:16px;">Cargando...</div>
+    </sc-if>
+
+    <!-- ========== CONFIG ========== -->
+    <sc-if value="{{ isConfig }}" hint-placeholder-val="{{ false }}">
+      <div style="max-width:780px;">
+        <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:4px;">
+          <h1 style="margin:0;font-size:22px;font-weight:600;color:#1e3a5f;">Configurar presupuesto</h1>
+          <sc-if value="{{ saveNotice }}" hint-placeholder-val="{{ false }}">
+            <span style="font-size:13px;color:#1e8e3e;font-weight:500;">✓ Guardado</span>
+          </sc-if>
+        </div>
+        <p style="color:#5f6368;margin:0 0 18px;line-height:1.5;">Asigna el presupuesto mensual por categoría. Expande cada categoría para ajustar subcategorías.</p>
+
+        <div style="display:flex;gap:6px;margin-bottom:18px;background:#e8eaed;padding:4px;border-radius:8px;width:fit-content;">
+          <button onClick="{{ setUniform }}" style="{{ btnUniform }}">Todos los meses iguales</button>
+          <button onClick="{{ setMonthly }}" style="{{ btnMonthly }}">Mes por mes</button>
+        </div>
+
+        <sc-if value="{{ isPerMonth }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:14px;">
+            <sc-for list="{{ cfgMonthTabs }}" as="t" hint-placeholder-count="14">
+              <button onClick="{{ t.onClick }}" style="{{ t.style }}">{{ t.label }}</button>
+            </sc-for>
+          </div>
+        </sc-if>
+
+        <div style="background:#fff;border:1px solid #e8eaed;border-radius:8px;padding:12px 16px;margin-bottom:14px;display:flex;gap:20px;align-items:center;flex-wrap:wrap;">
+          <div>
+            <div style="font-size:10px;color:#5f6368;text-transform:uppercase;letter-spacing:.5px;">Total mensual</div>
+            <div style="font-size:24px;font-weight:700;color:#1e3a5f;">€{{ cfgTotal }}</div>
+          </div>
+          <div style="width:1px;height:32px;background:#e8eaed;"></div>
+          <div>
+            <div style="font-size:10px;color:#5f6368;text-transform:uppercase;letter-spacing:.5px;">Total 14 meses</div>
+            <div style="font-size:18px;font-weight:600;color:#1e3a5f;">€{{ cfgTotal14 }}</div>
+          </div>
+          <div style="flex:1;min-width:140px;">
+            <div style="font-size:11px;color:#5f6368;margin-bottom:4px;">{{ cfgStatusMsg }}</div>
+            <div style="height:5px;background:#e8eaed;border-radius:3px;overflow:hidden;">
+              <div style="{{ cfgBarStyle }}"></div>
+            </div>
+          </div>
+        </div>
+
+        <div style="background:#fff;border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.08);overflow:hidden;margin-bottom:14px;">
+          <div style="overflow-x:auto;">
+            <div style="display:grid;grid-template-columns:1fr 130px 80px;padding:9px 16px;background:#f8f9fa;border-bottom:1px solid #e8eaed;font-size:11px;font-weight:600;color:#5f6368;text-transform:uppercase;letter-spacing:.5px;min-width:400px;">
+              <span>Categoría</span><span style="text-align:right;">€ / mes</span><span style="text-align:right;">%</span>
+            </div>
+            <sc-for list="{{ cfgCats }}" as="cat" hint-placeholder-count="10">
+              <div style="{{ cat.outerStyle }}" onDragOver="{{ cat.onDragOver }}" onDragLeave="{{ cat.onDragLeave }}" onDrop="{{ cat.onDrop }}">
+                <div style="display:grid;grid-template-columns:1fr 130px 80px;padding:10px 16px;align-items:center;">
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <button onClick="{{ cat.toggle }}" style="background:none;border:none;padding:0;font-size:11px;color:#9aa0a6;width:14px;cursor:pointer;transition:color .15s;" style-hover="color:#1a73e8 !important;">{{ cat.arrow }}</button>
+                    <span style="font-size:15px;">{{ cat.icon }}</span>
+                    <span style="font-weight:500;">{{ cat.name }}</span>
+                  </div>
+                  <div style="display:flex;justify-content:flex-end;">
+                    <input type="number" value="{{ cat.val }}" onChange="{{ cat.onChange }}" style="width:110px;text-align:right;padding:5px 8px;border:1.5px solid #e8eaed;border-radius:6px;font-size:14px;font-weight:600;color:#1e3a5f;" />
+                  </div>
+                  <div style="text-align:right;font-size:12px;color:#80868b;">{{ cat.pct }}</div>
+                </div>
+                <sc-if value="{{ cat.expanded }}" hint-placeholder-val="{{ false }}">
+                  <div style="background:#f8fafc;border-top:1px solid #e8f0fe;padding:4px 0;">
+                    <sc-for list="{{ cat.subs }}" as="sub" hint-placeholder-count="4">
+                      <div draggable="true" onDragStart="{{ sub.onDragStart }}" onDragEnd="{{ sub.onDragEnd }}" style="display:grid;grid-template-columns:20px 1fr 130px;padding:6px 16px 6px 30px;align-items:center;border-bottom:1px dotted #eef0f2;cursor:grab;transition:background .12s;" style-hover="background:#eef4fb !important;">
+                        <span style="color:#c0c9d6;cursor:grab;font-size:13px;user-select:none;">⠿</span>
+                        <span style="font-size:13px;color:#5f6368;">{{ sub.name }}</span>
+                        <div style="display:flex;justify-content:flex-end;">
+                          <input type="number" value="{{ sub.val }}" onChange="{{ sub.onChange }}" style="width:110px;text-align:right;padding:4px 8px;border:1px solid #e8eaed;border-radius:5px;font-size:13px;color:#3c4043;" />
+                        </div>
+                      </div>
+                    </sc-for>
+                    <sc-if value="{{ cat.newSubOn }}" hint-placeholder-val="{{ false }}">
+                      <div style="display:flex;gap:6px;padding:8px 16px 8px 50px;align-items:center;background:#f0f7ff;border-top:1px dotted #c5d8fc;">
+                        <input type="text" value="{{ cat.newSubName }}" onChange="{{ cat.onNewSubName }}" placeholder="Nombre de la subcategoría..." style="flex:1;padding:5px 8px;border:1px solid #c5d8fc;border-radius:5px;font-size:13px;" />
+                        <button onClick="{{ cat.addNewSub }}" style="background:#1a73e8;color:#fff;border:none;padding:5px 12px;border-radius:5px;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap;transition:background .15s;" style-hover="background:#1761c7 !important;">✓ Añadir</button>
+                        <button onClick="{{ cat.hideNewSub }}" style="background:#fff;border:1px solid #e8eaed;color:#5f6368;padding:5px 8px;border-radius:5px;font-size:13px;cursor:pointer;transition:background .15s;" style-hover="background:#f1f3f4 !important;">✕</button>
+                      </div>
+                    </sc-if>
+                    <sc-if value="{{ cat.newSubOff }}" hint-placeholder-val="{{ true }}">
+                      <div style="padding:6px 16px 6px 50px;">
+                        <button onClick="{{ cat.showNewSub }}" style="background:none;border:1px dashed #c0c9d6;color:#9aa0a6;padding:4px 10px;border-radius:5px;font-size:12px;cursor:pointer;transition:background .15s,border-color .15s,color .15s;" style-hover="background:#f0f7ff !important;border-color:#1a73e8 !important;color:#1a73e8 !important;">+ Nueva subcategoría</button>
+                      </div>
+                    </sc-if>
+                  </div>
+                </sc-if>
+              </div>
+            </sc-for>
+            <div style="display:grid;grid-template-columns:1fr 130px 80px;padding:11px 16px;background:#f8f9fa;border-top:2px solid #e8eaed;font-weight:700;min-width:400px;">
+              <span style="color:#1e3a5f;">TOTAL</span>
+              <span style="text-align:right;color:#1e3a5f;font-size:15px;">€{{ cfgTotal }}</span>
+              <span></span>
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button onClick="{{ copyToAll }}" style="background:#1a73e8;color:#fff;border:none;padding:10px 18px;border-radius:6px;font-size:13px;font-weight:500;cursor:pointer;transition:background .15s;" style-hover="background:#1761c7 !important;">📋 Copiar a todos los meses</button>
+          <button onClick="{{ saveConfig }}" style="background:#1e8e3e;color:#fff;border:none;padding:10px 18px;border-radius:6px;font-size:13px;font-weight:500;cursor:pointer;transition:background .15s;" style-hover="background:#177c34 !important;">✓ Guardar</button>
+        </div>
+      </div>
+    </sc-if>
+
+    <!-- ========== TRACKING ========== -->
+    <sc-if value="{{ isTracking }}" hint-placeholder-val="{{ false }}">
+      <div style="max-width:880px;">
+        <h1 style="margin:0 0 16px;font-size:22px;font-weight:600;color:#1e3a5f;">Seguimiento mensual</h1>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:18px;overflow-x:auto;padding-bottom:4px;">
+          <sc-for list="{{ trkMonthTabs }}" as="t" hint-placeholder-count="14">
+            <button onClick="{{ t.onClick }}" style="{{ t.style }}">{{ t.label }}</button>
+          </sc-for>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px;">
+          <div style="background:#fff;border-radius:10px;padding:14px 16px;box-shadow:0 1px 3px rgba(0,0,0,.08);">
+            <div style="font-size:10px;color:#5f6368;text-transform:uppercase;letter-spacing:.8px;margin-bottom:5px;">Presupuestado</div>
+            <div style="font-size:22px;font-weight:700;color:#1e3a5f;">€{{ trkBudget }}</div>
+          </div>
+          <div style="background:#fff;border-radius:10px;padding:14px 16px;box-shadow:0 1px 3px rgba(0,0,0,.08);">
+            <div style="font-size:10px;color:#5f6368;text-transform:uppercase;letter-spacing:.8px;margin-bottom:5px;">Gastado</div>
+            <div style="font-size:22px;font-weight:700;color:{{ trkSpentColor }};">€{{ trkSpent }}</div>
+            <div style="font-size:11px;color:{{ trkCmpColor }};margin-top:3px;">{{ trkCmpStr }}</div>
+          </div>
+          <div style="background:#fff;border-radius:10px;padding:14px 16px;box-shadow:0 1px 3px rgba(0,0,0,.08);">
+            <div style="font-size:10px;color:#5f6368;text-transform:uppercase;letter-spacing:.8px;margin-bottom:5px;">Disponible</div>
+            <div style="font-size:22px;font-weight:700;color:{{ trkAvailColor }};">{{ trkAvailStr }}</div>
+          </div>
+        </div>
+        <div style="background:#fff;border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.08);overflow:hidden;">
+          <div style="overflow-x:auto;">
+            <div style="display:grid;grid-template-columns:1fr 88px 88px 52px 130px;padding:9px 16px;background:#f8f9fa;border-bottom:1px solid #e8eaed;font-size:11px;font-weight:600;color:#5f6368;text-transform:uppercase;letter-spacing:.5px;min-width:470px;">
+              <span>Categoría</span><span style="text-align:right;">Presup.</span><span style="text-align:right;">Gastado</span><span style="text-align:right;">%</span><span style="padding-left:8px;">Progreso</span>
+            </div>
+            <sc-for list="{{ trkCats }}" as="cat" hint-placeholder-count="10">
+              <div style="{{ cat.wrapStyle }}">
+                <div onClick="{{ cat.toggle }}" style="display:grid;grid-template-columns:1fr 88px 88px 52px 130px;padding:11px 16px;align-items:center;cursor:pointer;min-width:470px;transition:background .12s;" style-hover="background:#eef4fb !important;">
+                  <div style="display:flex;align-items:center;gap:7px;">
+                    <span style="font-size:10px;color:#9aa0a6;width:12px;">{{ cat.arrow }}</span>
+                    <span style="font-size:15px;">{{ cat.icon }}</span>
+                    <span style="font-weight:500;font-size:14px;">{{ cat.name }}</span>
+                    <sc-if value="{{ cat.isOver }}" hint-placeholder-val="{{ false }}">
+                      <span style="font-size:11px;background:#fce8e6;color:#c5221f;padding:1px 6px;border-radius:10px;font-weight:500;">⚠ Excedido</span>
+                    </sc-if>
+                  </div>
+                  <span style="text-align:right;font-size:13px;color:#5f6368;">€{{ cat.budget }}</span>
+                  <span style="text-align:right;font-size:13px;font-weight:600;color:{{ cat.spentColor }};">€{{ cat.spent }}</span>
+                  <span style="text-align:right;font-size:12px;font-weight:600;color:{{ cat.pctColor }};">{{ cat.pctStr }}</span>
+                  <div style="padding-left:8px;"><div style="height:6px;background:#e8eaed;border-radius:3px;overflow:hidden;"><div style="{{ cat.barStyle }}"></div></div></div>
+                </div>
+                <sc-if value="{{ cat.expanded }}" hint-placeholder-val="{{ false }}">
+                  <div style="background:#f8fafc;border-top:1px solid #e8f0fe;">
+                    <div style="display:grid;grid-template-columns:1fr 80px 80px 104px;padding:7px 16px 4px 46px;font-size:10px;font-weight:600;color:#9aa0a6;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid #eef0f2;">
+                      <span>Subcategoría</span><span style="text-align:right;">Presup.</span><span style="text-align:right;">Gastado</span><span></span>
+                    </div>
+                    <sc-for list="{{ cat.subcats }}" as="sub" hint-placeholder-count="4">
+                      <div style="display:grid;grid-template-columns:1fr 80px 80px 104px;padding:5px 16px 5px 46px;border-bottom:1px dotted #eef0f2;align-items:center;column-gap:8px;transition:background .12s;" style-hover="background:#eef4fb !important;">
+                        <div style="display:flex;align-items:center;gap:5px;cursor:pointer;" onClick="{{ sub.togExp }}">
+                          <span style="font-size:9px;color:#9aa0a6;display:inline-block;transition:transform .15s;{{ sub.arrowStyle }}">▶</span>
+                          <span style="font-size:13px;color:#3c4043;">{{ sub.name }}</span>
+                          <sc-if value="{{ sub.hasItems }}" hint-placeholder-val="{{ false }}"><span style="font-size:10px;background:#e8f0fe;color:#1a73e8;padding:1px 6px;border-radius:10px;font-weight:600;">{{ sub.itemCount }}</span></sc-if>
+                        </div>
+                        <span style="text-align:right;font-size:13px;color:#80868b;">€{{ sub.budget }}</span>
+                        <span style="text-align:right;font-size:13px;font-weight:500;color:{{ sub.spentColor }};">€{{ sub.spent }}</span>
+                        <div style="display:flex;justify-content:flex-end;">
+                          <button onClick="{{ sub.openAdd }}" style="display:inline-flex;align-items:center;gap:4px;background:#e8f0fe;color:#1a73e8;border:none;padding:4px 10px;border-radius:14px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;transition:background .15s,color .15s;" style-hover="background:#1a73e8 !important;color:#fff !important;">＋ gasto</button>
+                        </div>
+                      </div>
+                      <sc-if value="{{ sub.addOn }}" hint-placeholder-val="{{ false }}">
+                        <div style="padding:10px 16px 12px 46px;background:#fff8e1;border-bottom:1px solid #ffe082;">
+                          <div style="font-size:12px;font-weight:600;color:#e65100;margin-bottom:8px;">✎ Nuevo gasto — {{ sub.name }}</div>
+                          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;">
+                            <div><div style="font-size:11px;color:#5f6368;margin-bottom:3px;">Fecha</div><input type="date" value="{{ sub.fDate }}" onChange="{{ sub.setDate }}" style="padding:5px 8px;border:1px solid #e8eaed;border-radius:5px;font-size:13px;" /></div>
+                            <div style="flex:1;min-width:140px;"><div style="font-size:11px;color:#5f6368;margin-bottom:3px;">Descripción</div><input type="text" value="{{ sub.fDesc }}" onChange="{{ sub.setDesc }}" placeholder="Ej: Recibo de agosto..." style="width:100%;padding:5px 8px;border:1px solid #e8eaed;border-radius:5px;font-size:13px;" /></div>
+                            <div><div style="font-size:11px;color:#5f6368;margin-bottom:3px;">Monto €</div><input type="number" value="{{ sub.fAmt }}" onChange="{{ sub.setAmt }}" placeholder="0.00" style="width:90px;padding:5px 8px;border:1px solid #e8eaed;border-radius:5px;font-size:13px;" /></div>
+                            <button onClick="{{ sub.addExp }}" style="background:#1a73e8;color:#fff;border:none;padding:6px 14px;border-radius:5px;font-size:13px;font-weight:500;cursor:pointer;transition:background .15s;" style-hover="background:#1761c7 !important;">✓ Añadir</button>
+                            <button onClick="{{ sub.cancelAdd }}" style="background:#fff;border:1px solid #e8eaed;color:#5f6368;padding:6px 10px;border-radius:5px;font-size:13px;cursor:pointer;transition:background .15s;" style-hover="background:#f1f3f4 !important;">Cancelar</button>
+                          </div>
+                        </div>
+                      </sc-if>
+                      <sc-if value="{{ sub.expanded }}" hint-placeholder-val="{{ false }}">
+                        <div style="background:#f8fafc;border-bottom:1px solid #dce8f5;padding:4px 16px 8px 56px;">
+                          <sc-if value="{{ sub.noItems }}" hint-placeholder-val="{{ false }}">
+                            <div style="font-size:12px;color:#9aa0a6;font-style:italic;padding:6px 0;">Sin gastos registrados.</div>
+                          </sc-if>
+                          <sc-for list="{{ sub.items }}" as="item" hint-placeholder-count="0">
+                            <sc-if value="{{ item.notEditing }}" hint-placeholder-val="{{ true }}">
+                              <div style="display:grid;grid-template-columns:78px 1fr 80px 50px;padding:5px 4px;border-bottom:1px dotted #eef0f2;align-items:center;gap:8px;border-radius:4px;transition:background .12s;" style-hover="background:#eef4fb !important;">
+                                <span style="font-size:11px;color:#80868b;">{{ item.date }}</span>
+                                <span style="font-size:12px;color:#3c4043;">{{ item.desc }}</span>
+                                <span style="text-align:right;font-size:12px;font-weight:400;color:#80868b;">€{{ item.amt }}</span>
+                                <div style="display:flex;justify-content:flex-end;gap:8px;">
+                                  <button onClick="{{ item.startEdit }}" title="Editar" style="background:none;border:none;color:#1a73e8;font-size:14px;cursor:pointer;padding:0;line-height:1;transition:transform .12s;" style-hover="transform:scale(1.3);">✎</button>
+                                  <button onClick="{{ item.del }}" title="Eliminar" style="background:none;border:none;color:#ea4335;font-size:16px;cursor:pointer;padding:0;line-height:1;transition:transform .12s;" style-hover="transform:scale(1.3);">×</button>
+                                </div>
+                              </div>
+                            </sc-if>
+                            <sc-if value="{{ item.editing }}" hint-placeholder-val="{{ false }}">
+                              <div style="padding:10px 12px 12px;margin:5px 0;background:#e8f0fe;border:1px solid #c5d8fc;border-radius:8px;">
+                                <div style="font-size:12px;font-weight:600;color:#1a56c4;margin-bottom:8px;">✎ Editar gasto</div>
+                                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;">
+                                  <div><div style="font-size:11px;color:#5f6368;margin-bottom:3px;">Fecha</div><input type="date" value="{{ item.eDate }}" onChange="{{ item.setEDate }}" style="padding:5px 8px;border:1px solid #c5d8fc;border-radius:5px;font-size:13px;" /></div>
+                                  <div style="flex:1;min-width:120px;"><div style="font-size:11px;color:#5f6368;margin-bottom:3px;">Descripción</div><input type="text" value="{{ item.eDesc }}" onChange="{{ item.setEDesc }}" style="width:100%;padding:5px 8px;border:1px solid #c5d8fc;border-radius:5px;font-size:13px;" /></div>
+                                  <div style="position:relative;"><div style="font-size:11px;color:#5f6368;margin-bottom:3px;">Subcategoría</div>
+                                    <button type="button" onClick="{{ item.toggleESub }}" style="display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:140px;padding:6px 9px;border:1px solid #c5d8fc;border-radius:5px;font-size:13px;background:#fff;cursor:pointer;color:#3c4043;text-align:left;transition:border-color .15s;" style-hover="border-color:#1a73e8 !important;"><span>{{ item.eSubName }}</span><span style="color:#9aa0a6;font-size:9px;">▼</span></button>
+                                    <sc-if value="{{ item.eSubOpen }}" hint-placeholder-val="{{ false }}">
+                                      <div style="position:absolute;top:100%;left:0;margin-top:4px;z-index:50;border:1px solid #e0e0e0;border-radius:8px;background:#fff;max-height:200px;overflow-y:auto;box-shadow:0 6px 20px rgba(0,0,0,.18);min-width:170px;">
+                                        <sc-for list="{{ item.eSubOpts }}" as="o" hint-placeholder-count="3"><div onClick="{{ o.pick }}" style="{{ o.style }}" style-hover="background:#e8f0fe !important;color:#1a73e8 !important;">{{ o.name }}</div></sc-for>
+                                      </div>
+                                    </sc-if>
+                                  </div>
+                                  <div><div style="font-size:11px;color:#5f6368;margin-bottom:3px;">Monto €</div><input type="number" value="{{ item.eAmt }}" onChange="{{ item.setEAmt }}" style="width:90px;padding:5px 8px;border:1px solid #c5d8fc;border-radius:5px;font-size:13px;" /></div>
+                                  <button onClick="{{ item.saveEdit }}" style="background:#1e8e3e;color:#fff;border:none;padding:6px 14px;border-radius:5px;font-size:13px;font-weight:500;cursor:pointer;transition:background .15s;" style-hover="background:#177c34 !important;">✓ Guardar</button>
+                                  <button onClick="{{ item.cancelEdit }}" style="background:#fff;border:1px solid #e8eaed;color:#5f6368;padding:6px 10px;border-radius:5px;font-size:13px;cursor:pointer;transition:background .15s;" style-hover="background:#f1f3f4 !important;">Cancelar</button>
+                                </div>
+                              </div>
+                            </sc-if>
+                          </sc-for>
+                        </div>
+                      </sc-if>
+                    </sc-for>
+                    <div style="padding:8px 16px 10px 46px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-top:1px solid #e8eaed;">
+                      <div style="display:flex;align-items:center;gap:6px;flex:1;min-width:160px;">
+                        <span style="font-size:13px;color:#9aa0a6;">📝</span>
+                        <input type="text" value="{{ cat.note }}" onChange="{{ cat.setNote }}" placeholder="Nota para esta categoría..." style="flex:1;padding:4px 8px;border:1px solid #e8eaed;border-radius:4px;font-size:12px;color:#3c4043;background:#fff;" />
+                      </div>
+                    </div>
+                  </div>
+                </sc-if>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+
+    <!-- ========== GLOBAL ========== -->
+    <sc-if value="{{ isGlobal }}" hint-placeholder-val="{{ false }}">
+      <div style="max-width:980px;">
+        <h1 style="margin:0 0 4px;font-size:22px;font-weight:600;color:#1e3a5f;">Resumen global — 14 meses</h1>
+        <p style="font-size:14px;color:#5f6368;margin:0 0 18px;">Acumulado hasta <strong>{{ glbUpTo }}</strong> · Mes {{ activeMonthNum }} / 14</p>
+        <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:18px;">
+          <div style="background:#fff;border-radius:10px;padding:14px 16px;box-shadow:0 1px 3px rgba(0,0,0,.08);border-left:4px solid #1a73e8;">
+            <div style="font-size:10px;color:#5f6368;text-transform:uppercase;letter-spacing:.8px;margin-bottom:5px;">Presup. total (14M)</div>
+            <div style="font-size:22px;font-weight:700;color:#1e3a5f;">€{{ glbTotal14 }}</div>
+          </div>
+          <div style="background:#fff;border-radius:10px;padding:14px 16px;box-shadow:0 1px 3px rgba(0,0,0,.08);border-left:4px solid #1a73e8;">
+            <div style="font-size:10px;color:#5f6368;text-transform:uppercase;letter-spacing:.8px;margin-bottom:5px;">Presup. hasta {{ glbUpTo }}</div>
+            <div style="font-size:22px;font-weight:700;color:#1e3a5f;">€{{ glbCumBudget }}</div>
+          </div>
+          <div style="background:#fff;border-radius:10px;padding:14px 16px;box-shadow:0 1px 3px rgba(0,0,0,.08);border-left:4px solid {{ glbSpentBorder }};">
+            <div style="font-size:10px;color:#5f6368;text-transform:uppercase;letter-spacing:.8px;margin-bottom:5px;">Gastado real acumulado</div>
+            <div style="font-size:22px;font-weight:700;color:{{ glbSpentColor }};">€{{ glbCumSpent }}</div>
+            <div style="font-size:11px;color:#9aa0a6;margin-top:2px;">{{ glbCumPct }}% del presup. acumulado</div>
+          </div>
+          <div style="background:#fff;border-radius:10px;padding:14px 16px;box-shadow:0 1px 3px rgba(0,0,0,.08);border-left:4px solid {{ glbSavBorder }};">
+            <div style="font-size:10px;color:#5f6368;text-transform:uppercase;letter-spacing:.8px;margin-bottom:5px;">{{ glbSavLabel }}</div>
+            <div style="font-size:22px;font-weight:700;color:{{ glbSavColor }};">€{{ glbSavAbs }}</div>
+            <div style="font-size:11px;color:#9aa0a6;margin-top:2px;">{{ glbProjection }}</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:4px;margin-bottom:14px;background:#e8eaed;padding:4px;border-radius:8px;width:fit-content;">
+          <button onClick="{{ setTabMonth }}" style="{{ tabMonthStyle }}">📅 Evolución mensual</button>
+          <button onClick="{{ setTabCat }}" style="{{ tabCatStyle }}">🏷️ Por categoría (acumulado)</button>
+        </div>
+
+        <sc-if value="{{ isTabMonth }}" hint-placeholder-val="{{ true }}">
+          <div style="background:#fff;border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.08);padding:16px 20px;margin-bottom:14px;">
+            <div style="font-size:14px;font-weight:500;color:#3c4043;margin-bottom:14px;">Presupuesto vs. Gasto real por mes</div>
+            <div style="position:relative;height:240px;"><canvas id="__glb_chart" style="width:100%;height:100%;"></canvas></div>
+          </div>
+          <div style="background:#fff;border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.08);overflow:hidden;">
+            <div style="overflow-x:auto;">
+              <div style="display:grid;grid-template-columns:1fr 100px 100px 110px 72px;padding:9px 16px;background:#f8f9fa;border-bottom:1px solid #e8eaed;font-size:11px;font-weight:600;color:#5f6368;text-transform:uppercase;letter-spacing:.5px;min-width:490px;">
+                <span>Mes</span><span style="text-align:right;">Presup.</span><span style="text-align:right;">Gastado</span><span style="text-align:right;">Diferencia</span><span style="text-align:right;">%</span>
+              </div>
+              <sc-for list="{{ glbMonthRows }}" as="row" hint-placeholder-count="14">
+                <div style="{{ row.rowStyle }}">
+                  <div style="display:grid;grid-template-columns:1fr 100px 100px 110px 72px;padding:10px 16px;align-items:center;min-width:490px;">
+                    <div style="display:flex;align-items:center;gap:7px;">
+                      <span style="font-size:13px;font-weight:500;color:{{ row.lblColor }};">{{ row.label }}</span>
+                      <sc-if value="{{ row.isActive }}" hint-placeholder-val="{{ false }}"><span style="font-size:10px;background:#e8f0fe;color:#1a73e8;padding:1px 6px;border-radius:10px;">actual</span></sc-if>
+                      <sc-if value="{{ row.isFuture }}" hint-placeholder-val="{{ false }}"><span style="font-size:10px;color:#9aa0a6;font-style:italic;">proyectado</span></sc-if>
+                    </div>
+                    <span style="text-align:right;font-size:13px;color:{{ row.bColor }};">€{{ row.budget }}</span>
+                    <span style="text-align:right;font-size:13px;font-weight:500;color:{{ row.sColor }};">{{ row.spentStr }}</span>
+                    <span style="text-align:right;font-size:13px;font-weight:500;color:{{ row.dColor }};">{{ row.diffStr }}</span>
+                    <span style="text-align:right;font-size:13px;color:{{ row.pColor }};">{{ row.pctStr }}</span>
+                  </div>
+                </div>
+              </sc-for>
+              <div style="display:grid;grid-template-columns:1fr 100px 100px 110px 72px;padding:11px 16px;background:#f0f4ff;border-top:2px solid #c5d8fc;font-weight:700;min-width:490px;">
+                <span style="color:#1e3a5f;">Acumulado ({{ activeMonthNum }} meses)</span>
+                <span style="text-align:right;color:#1e3a5f;">€{{ glbCumBudget }}</span>
+                <span style="text-align:right;color:{{ glbSpentColor }};">€{{ glbCumSpent }}</span>
+                <span style="text-align:right;color:{{ glbSavColor }};">{{ glbSavSigned }}</span>
+                <span style="text-align:right;color:{{ glbSavColor }};">{{ glbCumPct }}%</span>
+              </div>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ isTabCat }}" hint-placeholder-val="{{ false }}">
+          <div style="background:#e8f0fe;border:1px solid #c5d8fc;border-radius:8px;padding:11px 16px;margin-bottom:12px;font-size:13px;color:#1a73e8;line-height:1.6;">
+            <strong>¿Cómo leer esta tabla?</strong> Si el presupuesto de una categoría es €300/mes y llevas {{ activeMonthNum }} meses, el presupuesto acumulado es €{{ glbExBudget }}. Si el gasto real es menor, el excedente de un mes compensa el exceso de otro. Aquí ves el saldo neto real hasta hoy.
+          </div>
+          <div style="background:#fff;border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.08);overflow:hidden;">
+            <div style="overflow-x:auto;">
+              <div style="display:grid;grid-template-columns:1fr 110px 110px 110px 60px 160px;padding:9px 16px;background:#f8f9fa;border-bottom:1px solid #e8eaed;font-size:11px;font-weight:600;color:#5f6368;text-transform:uppercase;letter-spacing:.5px;min-width:660px;">
+                <span>Categoría</span><span style="text-align:right;">Presup. acum.</span><span style="text-align:right;">Gastado real</span><span style="text-align:right;">Diferencia</span><span style="text-align:right;">%</span><span style="padding-left:8px;">Estado</span>
+              </div>
+              <sc-for list="{{ glbCatRows }}" as="row" hint-placeholder-count="10">
+                <div style="border-bottom:1px solid #f1f3f4;min-width:660px;">
+                  <div style="display:grid;grid-template-columns:1fr 110px 110px 110px 60px 160px;padding:10px 16px;align-items:center;">
+                    <div style="display:flex;align-items:center;gap:8px;"><span style="font-size:15px;">{{ row.icon }}</span><span style="font-weight:500;font-size:14px;">{{ row.name }}</span></div>
+                    <span style="text-align:right;font-size:13px;color:#3c4043;">€{{ row.cumB }}</span>
+                    <span style="text-align:right;font-size:13px;font-weight:500;color:{{ row.sColor }};">€{{ row.cumS }}</span>
+                    <span style="text-align:right;font-size:13px;font-weight:600;color:{{ row.dColor }};">{{ row.diffStr }}</span>
+                    <span style="text-align:right;font-size:13px;font-weight:600;color:{{ row.pColor }};">{{ row.pctStr }}</span>
+                    <div style="padding-left:8px;display:flex;align-items:center;gap:6px;">
+                      <div style="flex:1;height:6px;background:#e8eaed;border-radius:3px;overflow:hidden;"><div style="{{ row.barStyle }}"></div></div>
+                      <span style="font-size:11px;font-weight:500;color:{{ row.stColor }};white-space:nowrap;min-width:58px;text-align:right;">{{ row.stLabel }}</span>
+                    </div>
+                  </div>
+                </div>
+              </sc-for>
+              <div style="display:grid;grid-template-columns:1fr 110px 110px 110px 60px 160px;padding:11px 16px;background:#f0f4ff;border-top:2px solid #c5d8fc;font-weight:700;min-width:660px;">
+                <span style="color:#1e3a5f;">TOTAL</span>
+                <span style="text-align:right;color:#1e3a5f;">€{{ glbCumBudget }}</span>
+                <span style="text-align:right;color:{{ glbSpentColor }};">€{{ glbCumSpent }}</span>
+                <span style="text-align:right;color:{{ glbSavColor }};">{{ glbSavSigned }}</span>
+                <span style="text-align:right;color:{{ glbSavColor }};">{{ glbCumPct }}%</span>
+                <div></div>
+              </div>
+            </div>
+          </div>
+        </sc-if>
+      </div>
+    </sc-if>
+
+  </main>
+
+  <!-- MOBILE BOTTOM NAV -->
+  <sc-if value="{{ isMobile }}" hint-placeholder-val="{{ false }}">
+    <div style="position:fixed;bottom:0;left:0;right:0;background:#0d2137;display:flex;height:60px;z-index:100;border-top:1px solid rgba(255,255,255,.1);">
+      <sc-for list="{{ mobileNav }}" as="item" hint-placeholder-count="3">
+        <button onClick="{{ item.onClick }}" style="{{ item.style }}">
+          <div style="font-size:20px;line-height:1;">{{ item.icon }}</div>
+          <div style="font-size:9px;margin-top:2px;letter-spacing:.3px;">{{ item.short }}</div>
+        </button>
+      </sc-for>
+    </div>
+  </sc-if>
+
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+
+class Component extends DCLogic {
+
+  CATS_DEFAULT = [
+    { id:'vivienda', name:'Vivienda', icon:'🏠', subs:[
+      {id:'alquiler',name:'Alquiler',def:1200},{id:'elec',name:'Electricidad',def:70},
+      {id:'agua',name:'Agua',def:30},{id:'gas',name:'Gas / Calefacción',def:40},
+      {id:'inet',name:'Internet fibra',def:30},{id:'movA',name:'Móvil Alonso',def:20},
+      {id:'movE',name:'Móvil Esposa',def:20},{id:'segH',name:'Seguro del hogar',def:0}]},
+    { id:'alimentacion', name:'Alimentación', icon:'🍽️', subs:[
+      {id:'super',name:'Supermercado',def:400},{id:'merc',name:'Mercado / frescos',def:0},
+      {id:'rest',name:'Restaurantes',def:120},{id:'deliv',name:'Delivery',def:0},
+      {id:'cafe',name:'Cafés y desayunos',def:30}]},
+    { id:'transporte', name:'Transporte', icon:'🚇', subs:[
+      {id:'aboA',name:'Abono Alonso',def:54.6},{id:'aboE',name:'Abono Esposa',def:54.6},
+      {id:'taxi',name:'Taxi / Uber / Cabify',def:0},{id:'pati',name:'Patinete / bici',def:15}]},
+    { id:'salud', name:'Salud', icon:'💊', subs:[
+      {id:'segA',name:'Seguro médico Alonso',def:0},{id:'segE',name:'Seguro médico Esposa',def:0},
+      {id:'farm',name:'Farmacia',def:0},{id:'cons',name:'Consultas adicionales',def:0},
+      {id:'dent',name:'Dentista',def:0},{id:'gym',name:'Gimnasio',def:60}]},
+    { id:'ocio', name:'Ocio y Entretenimiento', icon:'🎭', subs:[
+      {id:'stream',name:'Streaming',def:20},{id:'musica',name:'Música',def:12},
+      {id:'salid',name:'Salidas / ocio nocturno',def:60},{id:'cultu',name:'Cultura (museos, cine)',def:0},
+      {id:'hobb',name:'Hobbies y actividades',def:0}]},
+    { id:'ropa', name:'Ropa y Cuidado Personal', icon:'👗', subs:[
+      {id:'ropa',name:'Ropa y calzado',def:60},{id:'hig',name:'Higiene y cosmética',def:0},
+      {id:'pelA',name:'Peluquería / barbería',def:20}]},
+    { id:'viajes', name:'Viajes y Vacaciones', icon:'✈️', subs:[
+      {id:'vuelos',name:'Vuelos europeos',def:80},{id:'aloj',name:'Alojamiento',def:60},
+      {id:'dest',name:'Gastos en destino',def:50}]},
+    { id:'mascota', name:'Mascota', icon:'🐕', subs:[
+      {id:'comida',name:'Comida (pienso)',def:50},{id:'vet',name:'Veterinario',def:0},
+      {id:'vacun',name:'Vacunas y desparasitación',def:0},{id:'pip',name:'Antiparasitarios',def:10},
+      {id:'pelC',name:'Peluquería canina',def:20},{id:'dog',name:'Dog sitter / guardería',def:20},
+      {id:'jueg',name:'Juguetes y accesorios',def:0}]},
+    { id:'tramites', name:'Trámites y Administrativo', icon:'📋', subs:[
+      {id:'gest',name:'Gestoría / asesoría NIE',def:0},{id:'tasas',name:'Tasas oficiales',def:0}]},
+    { id:'imprevistos', name:'Imprevistos y Varios', icon:'🔧', subs:[
+      {id:'fondo',name:'Fondo de imprevistos',def:0},{id:'regal',name:'Regalos y festivos',def:0},
+      {id:'vario',name:'Gastos varios',def:30}]},
+  ];
+
+  MONTHS = ['Sep 2026','Oct 2026','Nov 2026','Dic 2026','Ene 2027','Feb 2027','Mar 2027',
+            'Abr 2027','May 2027','Jun 2027','Jul 2027','Ago 2027','Sep 2027','Oct 2027'];
+
+  state = {
+    screen:'tracking', activeMonth:0,
+    budgetMode:'uniform', cfgMonthIdx:0,
+    globalTab:'month',
+    expCats:{}, addForms:{},
+    subForms:{}, editingExp:null, subExpanded:{},
+    isMobile:false, saveNotice:false,
+    budgets:null, expenses:null, notes:null,
+    cats: null,
+    cfgNewSub: {},
+    dragOverCat: null,
+  };
+
+  _drag = null;
+  _fbLoading = false;
+  _fbTimer = null;
+  _fbLastWrite = null;
+  _fbUnsub = null;
+
+  componentDidMount(){
+    this._rz=()=>this.setState({isMobile:window.innerWidth<768});
+    window.addEventListener('resize',this._rz);
+    var mob=window.innerWidth<768;
+    var self=this;
+    if(window._fbDB){
+      this._fbLoading=true;
+      window._fbDB.collection('presupfam').doc('data').get().then(function(snap){
+        if(snap.exists){
+          var d=snap.data();
+          self.setState({budgets:d.budgets,expenses:d.expenses,notes:d.notes,budgetMode:d.budgetMode||'uniform',activeMonth:d.activeMonth||0,isMobile:mob,cats:d.cats||null},function(){if(!self.state.cats)self._initCats();self._fbLoading=false;self._setupFbListener();});
+        } else {
+          var raw=localStorage.getItem('presupfam_v2');
+          if(raw){try{var ld=JSON.parse(raw);self.setState({budgets:ld.budgets,expenses:ld.expenses,notes:ld.notes,budgetMode:ld.budgetMode||'uniform',activeMonth:ld.activeMonth||0,isMobile:mob,cats:ld.cats||null},function(){if(!self.state.cats)self._initCats();self._fbLoading=false;self._save();self._setupFbListener();});}catch(e){self.setState({isMobile:mob},function(){self._initDef();self._fbLoading=false;self._setupFbListener();});}}
+          else{self.setState({isMobile:mob},function(){self._initDef();self._fbLoading=false;self._setupFbListener();});}
+        }
+      }).catch(function(err){
+        console.error('Firebase load error:',err);
+        self._fbLoading=false;
+        var raw=localStorage.getItem('presupfam_v2');
+        if(raw){try{var ld=JSON.parse(raw);self.setState({budgets:ld.budgets,expenses:ld.expenses,notes:ld.notes,budgetMode:ld.budgetMode||'uniform',activeMonth:ld.activeMonth||0,isMobile:mob,cats:ld.cats||null},function(){if(!self.state.cats)self._initCats();self._setupFbListener();});}catch(e){self.setState({isMobile:mob},function(){self._initDef();self._setupFbListener();});}}
+        else{self.setState({isMobile:mob},function(){self._initDef();self._setupFbListener();});}
+      });
+    } else {
+      var raw=localStorage.getItem('presupfam_v2');
+      if(raw){try{var ld=JSON.parse(raw);self.setState({budgets:ld.budgets,expenses:ld.expenses,notes:ld.notes,budgetMode:ld.budgetMode||'uniform',activeMonth:ld.activeMonth||0,isMobile:mob,cats:ld.cats||null},function(){if(!self.state.cats)self._initCats();});}catch(e){self.setState({isMobile:mob},function(){self._initDef();});}}
+      else{self.setState({isMobile:mob},function(){self._initDef();});}
+    }
+  }
+  componentWillUnmount(){window.removeEventListener('resize',this._rz);if(this._chart){this._chart.destroy();this._chart=null;}if(this._fbUnsub)this._fbUnsub();if(this._fbTimer)clearTimeout(this._fbTimer);}
+  componentDidUpdate(pp,ps){
+    var st=this.state;
+    if(!st)return;
+    if(st.budgets)this._save();
+    if(st.screen==='global'&&st.globalTab==='month'){
+      var self=this;setTimeout(function(){self._syncChart();},50);
+    } else if(this._chart){
+      this._chart.destroy();this._chart=null;
+    }
+  }
+
+  _getCats(){return this.state.cats||this.CATS_DEFAULT.map(c=>({id:c.id,name:c.name,icon:c.icon,subs:c.subs.map(s=>({id:s.id,name:s.name}))}));}
+  _initCats(){const cats=this.CATS_DEFAULT.map(c=>({id:c.id,name:c.name,icon:c.icon,subs:c.subs.map(s=>({id:s.id,name:s.name}))}));this.setState({cats});}
+  _initDef(){const cats=this.CATS_DEFAULT.map(c=>({id:c.id,name:c.name,icon:c.icon,subs:c.subs.map(s=>({id:s.id,name:s.name}))}));this.setState({cats,budgets:Array.from({length:14},()=>this._mkB(cats)),expenses:Array.from({length:14},()=>this._mkE(cats)),notes:Array.from({length:14},()=>({}))});}
+  _mkB(cats){const o={};(cats||this._getCats()).forEach(c=>{const def=this.CATS_DEFAULT.find(x=>x.id===c.id);const s={};c.subs.forEach(x=>{s[x.id]=(def?.subs.find(y=>y.id===x.id)?.def)||0;});o[c.id]={total:Object.values(s).reduce((a,v)=>a+v,0),subs:s};});return o;}
+  _mkE(cats){const o={};(cats||this._getCats()).forEach(c=>{o[c.id]={items:[]};});return o;}
+  _clone(x){return JSON.parse(JSON.stringify(x));}
+  _save(){if(!this.state.budgets)return;var data={budgets:this.state.budgets,expenses:this.state.expenses,notes:this.state.notes,budgetMode:this.state.budgetMode,activeMonth:this.state.activeMonth,cats:this.state.cats};localStorage.setItem('presupfam_v2',JSON.stringify(data));if(this._fbLoading||!window._fbDB)return;var self=this;if(this._fbTimer)clearTimeout(this._fbTimer);this._fbTimer=setTimeout(function(){var json=JSON.stringify(data);self._fbLastWrite=json;window._fbDB.collection('presupfam').doc('data').set(data).catch(function(e){console.error('Firebase save error:',e);});},1500);}
+  _setupFbListener(){var self=this;this._fbUnsub=window._fbDB.collection('presupfam').doc('data').onSnapshot(function(snap){if(!snap.exists)return;var d=snap.data();var json=JSON.stringify(d);if(json===self._fbLastWrite)return;self._fbLoading=true;self.setState({budgets:d.budgets,expenses:d.expenses,notes:d.notes,budgetMode:d.budgetMode||'uniform',activeMonth:d.activeMonth||0,cats:d.cats||null},function(){if(!self.state.cats)self._initCats();self._fbLoading=false;});},function(err){console.warn('Firebase listener:',err.code);});}
+
+  _getB(mi){if(!this.state.budgets)return{};return this.state.budgetMode==='uniform'?this.state.budgets[0]:this.state.budgets[mi];}
+  _catB(mi,cid){return this._getB(mi)[cid]?.total||0;}
+  _subB(mi,cid,sid){return this._getB(mi)[cid]?.subs?.[sid]||0;}
+  _catS(mi,cid){return(this.state.expenses?.[mi]?.[cid]?.items||[]).reduce((a,i)=>a+i.amount,0);}
+  _subS(mi,cid,sid){return(this.state.expenses?.[mi]?.[cid]?.items||[]).filter(i=>i.subId===sid).reduce((a,i)=>a+i.amount,0);}
+  _monB(mi){return this._getCats().reduce((a,c)=>a+this._catB(mi,c.id),0);}
+  _monS(mi){return this._getCats().reduce((a,c)=>a+this._catS(mi,c.id),0);}
+  _fmt(n){if(isNaN(n)||n===null||n===undefined)return'0';const r=Math.round(n*100)/100;const hasDecimal=r%1!==0;const parts=r.toFixed(hasDecimal?2:0).split('.');parts[0]=parts[0].replace(/\B(?=(\d{3})+(?!\d))/g,',');return parts.join('.');}
+  _clr(p){return p>100?'#c62828':p>80?'#f57c00':'#1e8e3e';}
+  _bar(p){const w=Math.min(100,isNaN(p)?0:p);return{height:'100%',width:`${w.toFixed(1)}%`,background:this._clr(p),borderRadius:'3px',transition:'width .3s'};}
+  _today(){return new Date().toISOString().split('T')[0];}
+
+  // Config actions
+  _setTotal(mi,cid,v){const n=parseFloat(v)||0;this.setState(s=>{const b=this._clone(s.budgets);const t=s.budgetMode==='uniform'?0:mi;b[t][cid].total=n;return{budgets:b};});}
+  _setSub(mi,cid,sid,v){const n=parseFloat(v)||0;this.setState(s=>{const b=this._clone(s.budgets);const t=s.budgetMode==='uniform'?0:mi;b[t][cid].subs[sid]=n;const cat=s.cats?s.cats.find(c=>c.id===cid):this.CATS_DEFAULT.find(c=>c.id===cid);b[t][cid].total=cat?cat.subs.reduce((a,x)=>a+(b[t][cid].subs[x.id]||0),0):0;return{budgets:b};});}
+  _copyAll(){this.setState(s=>{const src=s.budgetMode==='uniform'?s.budgets[0]:s.budgets[s.cfgMonthIdx];return{budgets:Array.from({length:14},()=>this._clone(src))};});}
+  _togCat(key){this.setState(s=>({expCats:{...s.expCats,[key]:!s.expCats[key]}}))}
+  _togSub(cid,subId){const k=cid+'|'+subId;this.setState(s=>({subExpanded:{...s.subExpanded,[k]:!s.subExpanded?.[k]}}))}
+
+  _showNewSub(catId){this.setState(s=>({cfgNewSub:{...s.cfgNewSub,[catId]:{on:true,name:''}},expCats:{...s.expCats,['cfg_'+catId]:true}}));}
+  _hideNewSub(catId){this.setState(s=>({cfgNewSub:{...s.cfgNewSub,[catId]:{...(s.cfgNewSub[catId]||{}),on:false}}}));}
+  _updNewSub(catId,v){this.setState(s=>({cfgNewSub:{...s.cfgNewSub,[catId]:{...(s.cfgNewSub[catId]||{}),name:v}}}));}
+  _addSub(catId){const nf=this.state.cfgNewSub[catId];if(!nf||!nf.name||!nf.name.trim())return;const newId='s_'+Date.now();this.setState(s=>{const cats=this._clone(s.cats);const cat=cats.find(c=>c.id===catId);if(!cat)return null;cat.subs.push({id:newId,name:nf.name.trim()});const budgets=this._clone(s.budgets);budgets.forEach(b=>{if(!b[catId])b[catId]={total:0,subs:{}};b[catId].subs[newId]=0;});return{cats,budgets,cfgNewSub:{...s.cfgNewSub,[catId]:{on:false,name:''}}};});}
+
+  _onDragStart(subId,fromCatId){this._drag={subId,fromCatId};}
+  _onDragOver(e,toCatId){e.preventDefault();if(this.state.dragOverCat!==toCatId)this.setState({dragOverCat:toCatId});}
+  _onDragLeave(){this.setState({dragOverCat:null});}
+  _onDrop(e,toCatId){e.preventDefault();if(!this._drag)return;const{subId,fromCatId}=this._drag;if(fromCatId===toCatId){this.setState({dragOverCat:null});this._drag=null;return;}this.setState(s=>{const cats=this._clone(s.cats);const fromCat=cats.find(c=>c.id===fromCatId);const toCat=cats.find(c=>c.id===toCatId);if(!fromCat||!toCat)return null;const idx=fromCat.subs.findIndex(x=>x.id===subId);if(idx<0)return null;const[sub]=fromCat.subs.splice(idx,1);toCat.subs.push(sub);const budgets=this._clone(s.budgets);budgets.forEach(b=>{const amt=(b[fromCatId]?.subs||{})[subId]||0;if(b[fromCatId]?.subs)delete b[fromCatId].subs[subId];if(!b[toCatId])b[toCatId]={total:0,subs:{}};b[toCatId].subs[subId]=amt;if(b[fromCatId])b[fromCatId].total=Object.values(b[fromCatId].subs||{}).reduce((a,v)=>a+v,0);b[toCatId].total=Object.values(b[toCatId].subs||{}).reduce((a,v)=>a+v,0);});const expenses=this._clone(s.expenses);expenses.forEach(e=>{if(!e[fromCatId])return;const toMove=e[fromCatId].items.filter(i=>i.subId===subId);if(!toMove.length)return;e[fromCatId].items=e[fromCatId].items.filter(i=>i.subId!==subId);if(!e[toCatId])e[toCatId]={items:[]};e[toCatId].items.push(...toMove);});return{cats,budgets,expenses,dragOverCat:null};});this._drag=null;}
+
+  // Tracking actions — add expense per subcategory
+  _openSub(cid,subId){const k=cid+'|'+subId;this.setState(s=>({subForms:{...s.subForms,[k]:{date:this._today(),desc:'',amt:''}},expCats:{...s.expCats,[cid]:true}}));}
+  _closeSub(cid,subId){const k=cid+'|'+subId;this.setState(s=>{const sf={...s.subForms};delete sf[k];return{subForms:sf};});}
+  _updSub(cid,subId,field,v){const k=cid+'|'+subId;this.setState(s=>({subForms:{...s.subForms,[k]:{...s.subForms[k],[field]:v}}}));}
+  _addSubExp(mi,cid,subId){const k=cid+'|'+subId;const f=this.state.subForms[k];if(!f)return;const amt=parseFloat(f.amt);if(!amt||amt<=0)return;const item={id:Date.now(),date:f.date||this._today(),subId:subId,desc:(f.desc||'').trim()||'Gasto',amount:amt};this.setState(s=>{const ex=this._clone(s.expenses);ex[mi][cid].items.push(item);const sf={...s.subForms};delete sf[k];return{expenses:ex,subForms:sf,subExpanded:{...s.subExpanded,[k]:true}};});}
+  _delExp(mi,cid,id){this.setState(s=>{const ex=this._clone(s.expenses);ex[mi][cid].items=ex[mi][cid].items.filter(i=>i.id!==id);return{expenses:ex,editingExp:(s.editingExp&&s.editingExp.id===id)?null:s.editingExp};});}
+  _setNote(mi,cid,v){this.setState(s=>{const n=this._clone(s.notes);n[mi][cid]=v;return{notes:n};});}
+  // Edit an existing expense
+  _startEdit(cid,item){this.setState({editingExp:{cid:cid,id:item.id,date:item.date,desc:item.desc,amt:String(item.amount),subId:item.subId,subOpen:false}});}
+  _updEdit(field,v){this.setState(s=>({editingExp:{...s.editingExp,[field]:v}}));}
+  _toggleEditSub(){this.setState(s=>({editingExp:{...s.editingExp,subOpen:!s.editingExp?.subOpen}}));}
+  _pickEditSub(subId){this.setState(s=>({editingExp:{...s.editingExp,subId:subId,subOpen:false}}));}
+  _cancelEdit(){this.setState({editingExp:null});}
+  _saveEdit(mi){const e=this.state.editingExp;if(!e)return;const amt=parseFloat(e.amt);if(!amt||amt<=0)return;this.setState(s=>{const ex=this._clone(s.expenses);const arr=ex[mi][e.cid].items;const it=arr.find(x=>x.id===e.id);if(it){it.date=e.date||this._today();it.desc=(e.desc||'').trim()||'Gasto';it.amount=amt;it.subId=e.subId;}return{expenses:ex,editingExp:null};});}
+
+  // Export / Import
+  _export(){const data=JSON.stringify({budgets:this.state.budgets,expenses:this.state.expenses,notes:this.state.notes,budgetMode:this.state.budgetMode,activeMonth:this.state.activeMonth},null,2);const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=`presupuesto_${this._today()}.json`;a.click();}
+  _import(){var el=document.getElementById('__imp_file');if(el)el.click();}
+  _onFile(e){var f=e.target.files[0];if(!f)return;var r=new FileReader();var self=this;r.onload=function(ev){try{var d=JSON.parse(ev.target.result);self.setState({budgets:d.budgets,expenses:d.expenses,notes:d.notes,budgetMode:d.budgetMode||'uniform',activeMonth:d.activeMonth||0});alert('Datos importados correctamente.');}catch(err){alert('Error: archivo JSON no válido.');}};r.readAsText(f);e.target.value='';}
+
+  // Chart
+  _chartData(){var b=this.MONTHS.map(function(_,i){return this._monB(i);},this);var s=this.MONTHS.map(function(_,i){return this._monS(i);},this);var c=s.map(function(sp,i){return i>this.state.activeMonth?'rgba(200,200,210,.25)':sp>b[i]?'rgba(198,40,40,.65)':'rgba(30,142,62,.65)';},this);return{b:b,s:s,c:c};}
+  _syncChart(){
+    var canvas=document.getElementById('__glb_chart');
+    if(!canvas||!window.Chart)return;
+    var self=this;
+    if(!this._chart){
+      var cd=this._chartData();
+      var labels=this.MONTHS.map(function(m){return m.split(' ')[0]+' '+m.split(' ')[1].slice(2);});
+      this._chart=new window.Chart(canvas,{type:'bar',data:{labels:labels,datasets:[{label:'Presupuesto',data:cd.b,backgroundColor:'rgba(26,115,232,.25)',borderColor:'#1a73e8',borderWidth:1.5,borderRadius:3},{label:'Gastado',data:cd.s,backgroundColor:cd.c,borderRadius:3,borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top',labels:{font:{size:12},boxWidth:12}},tooltip:{callbacks:{label:function(ctx){return ctx.dataset.label+': €'+self._fmt(ctx.parsed.y);}}}},scales:{y:{beginAtZero:true,ticks:{callback:function(v){return'€'+self._fmt(v);}},grid:{color:'#f0f0f0'}},x:{grid:{display:false}}}}});
+    } else {
+      var ud=this._chartData();
+      this._chart.data.datasets[0].data=ud.b;
+      this._chart.data.datasets[1].data=ud.s;
+      this._chart.data.datasets[1].backgroundColor=ud.c;
+      this._chart.update('none');
+    }
+  }
+
+  renderVals(){
+    const s=this.state;
+    if(!s.budgets)return{isLoading:true,isConfig:false,isTracking:false,isGlobal:false,isMobile:s.isMobile,sidebarStyle:{width:'220px',background:'#0d2137',display:s.isMobile?'none':'flex',flexDirection:'column',flexShrink:0},mainStyle:{flex:1,overflowY:'auto',padding:'24px',background:'#f0f4f8'},navItems:[],mobileNav:[],saveNotice:false,activeMonthLabel:'Sep 2026',activeMonthNum:1,onImportFile:function(){},onExport:function(){},onImport:function(){},isPerMonth:false,cfgMonthTabs:[],cfgCats:[],cfgTotal:'0',cfgTotal14:'0',cfgStatusMsg:'',cfgBarStyle:{},btnUniform:{},btnMonthly:{},setUniform:function(){},setMonthly:function(){},copyToAll:function(){},saveConfig:function(){},trkMonthTabs:[],trkBudget:'0',trkSpent:'0',trkAvailStr:'€0',trkSpentColor:'#1e8e3e',trkAvailColor:'#1e8e3e',trkCmpStr:'',trkCmpColor:'#9aa0a6',trkCats:[],glbUpTo:'Sep 2026',glbTotal14:'0',glbCumBudget:'0',glbCumSpent:'0',glbCumPct:'0',glbSpentColor:'#1e8e3e',glbSpentBorder:'#1e8e3e',glbSavLabel:'Ahorro',glbSavAbs:'0',glbSavSigned:'+€0',glbSavColor:'#1e8e3e',glbSavBorder:'#1e8e3e',glbProjection:'',glbExBudget:'0',isTabMonth:true,isTabCat:false,setTabMonth:function(){},setTabCat:function(){},tabMonthStyle:{},tabCatStyle:{},glbMonthRows:[],glbCatRows:[]};
+
+    const m=s.activeMonth, mob=s.isMobile;
+    const btnTabStyle=(active)=>({padding:'7px 14px',border:'none',borderRadius:'6px',cursor:'pointer',fontSize:'13px',fontWeight:'500',background:active?'#fff':'transparent',color:active?'#1a73e8':'#5f6368',boxShadow:active?'0 1px 3px rgba(0,0,0,.12)':'none'});
+    const navBase=(screen)=>({display:'flex',alignItems:'center',gap:'10px',padding:'9px 10px',borderRadius:'6px',cursor:'pointer',marginBottom:'2px',background:s.screen===screen?'rgba(255,255,255,.12)':'transparent',color:s.screen===screen?'#fff':'rgba(255,255,255,.6)',transition:'background .15s'});
+    const navDefs=[{icon:'⚙️',label:'Configuración',sc:'config'},{icon:'📅',label:'Seguimiento',sc:'tracking'},{icon:'📊',label:'Resumen global',sc:'global'}];
+    const navItems=navDefs.map(n=>({...n,onClick:()=>this.setState({screen:n.sc}),style:navBase(n.sc)}));
+    const mobileNav=navDefs.map(n=>({...n,short:n.label.split(' ')[0],onClick:()=>this.setState({screen:n.sc}),style:{flex:1,background:'none',border:'none',cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',color:s.screen===n.sc?'#fff':'rgba(255,255,255,.45)',borderTop:s.screen===n.sc?'2px solid #1a73e8':'2px solid transparent'}}));
+
+    const cats=this._getCats();
+
+    // --- CONFIG ---
+    const cfgMi=s.budgetMode==='uniform'?0:s.cfgMonthIdx;
+    const cfgB=s.budgets[cfgMi];
+    const cfgTotalVal=cats.reduce((a,c)=>a+(cfgB[c.id]?.total||0),0);
+    const cfgCats=cats.map(c=>{
+      const cb=cfgB[c.id]||{total:0,subs:{}};
+      const key=`cfg_${c.id}`;
+      const exp=s.expCats[key]||false;
+      const pct=cfgTotalVal>0?Math.round((cb.total/cfgTotalVal)*100):0;
+      const nsf=s.cfgNewSub[c.id]||{on:false,name:''};
+      const isDragOver=s.dragOverCat===c.id;
+      return{id:c.id,name:c.name,icon:c.icon,expanded:exp,arrow:exp?'▼':'▶',
+        val:String(cb.total),pct:`${pct}%`,
+        toggle:()=>this._togCat(key),
+        onChange:(e)=>this._setTotal(cfgMi,c.id,e.target.value),
+        outerStyle:{borderBottom:'1px solid #f1f3f4',minWidth:'400px',outline:isDragOver?'2px dashed #1a73e8':'none',background:isDragOver?'#f0f7ff':'transparent',transition:'background .15s'},
+        onDragOver:(e)=>this._onDragOver(e,c.id),
+        onDragLeave:()=>this._onDragLeave(),
+        onDrop:(e)=>this._onDrop(e,c.id),
+        subs:c.subs.map(x=>({id:x.id,name:x.name,val:String(cb.subs[x.id]||0),
+          onChange:(e)=>this._setSub(cfgMi,c.id,x.id,e.target.value),
+          onDragStart:()=>this._onDragStart(x.id,c.id),
+          onDragEnd:()=>this.setState({dragOverCat:null}),
+        })),
+        newSubOn:nsf.on,newSubOff:!nsf.on,newSubName:nsf.name||'',
+        showNewSub:()=>this._showNewSub(c.id),
+        hideNewSub:()=>this._hideNewSub(c.id),
+        onNewSubName:(e)=>this._updNewSub(c.id,e.target.value),
+        addNewSub:()=>this._addSub(c.id),
+      };
+    });
+    const cfgBarPct=Math.min(100,(cfgTotalVal/2500)*100);
+
+    // --- TRACKING ---
+    const monB=this._monB(m), monS=this._monS(m);
+    const monPct=monB>0?(monS/monB)*100:0;
+    const prevS=m>0?this._monS(m-1):null;
+    const diff=prevS!==null?monS-prevS:null;
+    const trkCats=cats.map(c=>{
+      const b=this._catB(m,c.id), sp=this._catS(m,c.id);
+      const pct=b>0?(sp/b)*100:0;
+      const exp=s.expCats[c.id]||false;
+      const ed=s.editingExp;
+      const items=(s.expenses[m]?.[c.id]?.items||[]).map(i=>{
+        const sub=c.subs.find(x=>x.id===i.subId);
+        const isEd=!!(ed&&ed.cid===c.id&&ed.id===i.id);
+        const edSub=isEd?c.subs.find(x=>x.id===ed.subId):null;
+        return{...i,amt:this._fmt(i.amount),fullDesc:i.desc+(sub?` · ${sub.name}`:''),del:()=>this._delExp(m,c.id,i.id),
+          editing:isEd,notEditing:!isEd,startEdit:()=>this._startEdit(c.id,i),
+          eDate:isEd?ed.date:'',eDesc:isEd?ed.desc:'',eAmt:isEd?ed.amt:'',
+          eSubName:edSub?edSub.name:'Subcategoría',eSubOpen:isEd&&!!ed.subOpen,
+          toggleESub:()=>this._toggleEditSub(),
+          eSubOpts:c.subs.map(y=>({id:y.id,name:y.name,pick:()=>this._pickEditSub(y.id),style:'padding:8px 12px;cursor:pointer;font-size:13px;border-bottom:1px solid #f1f3f4;'+((isEd&&ed.subId===y.id)?'background:#e8f0fe;color:#1a73e8;font-weight:600;':'color:#3c4043;background:#fff;')})),
+          setEDate:(e)=>{const el=e.target;this._updEdit('date',el.value);if(el&&el.blur)setTimeout(()=>el.blur(),0);},
+          setEDesc:(e)=>this._updEdit('desc',e.target.value),setEAmt:(e)=>this._updEdit('amt',e.target.value),
+          saveEdit:()=>this._saveEdit(m),cancelEdit:()=>this._cancelEdit()};
+      });
+      return{id:c.id,name:c.name,icon:c.icon,budget:this._fmt(b),spent:this._fmt(sp),pctStr:`${Math.round(pct)}%`,pctColor:this._clr(pct),spentColor:pct>100?'#c62828':pct>80?'#e65100':'#202124',isOver:pct>100,expanded:exp,arrow:exp?'▼':'▶',barStyle:this._bar(pct),wrapStyle:{borderBottom:'1px solid #e8eaed',background:exp?'#f8fafc':'#fff'},toggle:()=>this._togCat(c.id),items,noItems:items.length===0,note:s.notes[m]?.[c.id]||'',setNote:(e)=>this._setNote(m,c.id,e.target.value),
+        subcats:c.subs.map(x=>{
+          const sk=c.id+'|'+x.id;const sfrm=s.subForms[sk];
+          const subRawItems=(s.expenses[m]?.[c.id]?.items||[]).filter(i=>i.subId===x.id);
+          const hasEditingItem=!!(ed&&ed.cid===c.id&&subRawItems.some(i=>i.id===ed.id));
+          const subExp=!!(s.subExpanded?.[sk])||hasEditingItem;
+          const subItems=subRawItems.map(i=>{
+            const isEd=!!(ed&&ed.cid===c.id&&ed.id===i.id);
+            const edSub=isEd?c.subs.find(y=>y.id===ed.subId):null;
+            return{...i,amt:this._fmt(i.amount),notEditing:!isEd,editing:isEd,del:()=>this._delExp(m,c.id,i.id),startEdit:()=>this._startEdit(c.id,i),
+              eDate:isEd?ed.date:'',eDesc:isEd?ed.desc:'',eAmt:isEd?ed.amt:'',
+              eSubName:edSub?edSub.name:'Subcategoría',eSubOpen:isEd&&!!ed.subOpen,
+              toggleESub:()=>this._toggleEditSub(),
+              eSubOpts:c.subs.map(y=>({id:y.id,name:y.name,pick:()=>this._pickEditSub(y.id),style:'padding:8px 12px;cursor:pointer;font-size:13px;border-bottom:1px solid #f1f3f4;'+((isEd&&ed.subId===y.id)?'background:#e8f0fe;color:#1a73e8;font-weight:600;':'color:#3c4043;background:#fff;')})),
+              setEDate:(e)=>{const el=e.target;this._updEdit('date',el.value);if(el&&el.blur)setTimeout(()=>el.blur(),0);},
+              setEDesc:(e)=>this._updEdit('desc',e.target.value),setEAmt:(e)=>this._updEdit('amt',e.target.value),
+              saveEdit:()=>this._saveEdit(m),cancelEdit:()=>this._cancelEdit()};
+          });
+          return{id:x.id,name:x.name,budget:this._fmt(this._subB(m,c.id,x.id)),spent:this._fmt(this._subS(m,c.id,x.id)),spentColor:'#202124',
+            expanded:subExp,togExp:()=>this._togSub(c.id,x.id),arrowStyle:subExp?'transform:rotate(90deg);':'',
+            hasItems:subItems.length>0,noItems:subItems.length===0,itemCount:subItems.length,items:subItems,
+            addOn:!!sfrm,addOff:!sfrm,openAdd:()=>this._openSub(c.id,x.id),cancelAdd:()=>this._closeSub(c.id,x.id),
+            fDate:sfrm?.date||this._today(),fDesc:sfrm?.desc||'',fAmt:sfrm?.amt||'',
+            setDate:(e)=>{const el=e.target;this._updSub(c.id,x.id,'date',el.value);if(el&&el.blur)setTimeout(()=>el.blur(),0);},
+            setDesc:(e)=>this._updSub(c.id,x.id,'desc',e.target.value),setAmt:(e)=>this._updSub(c.id,x.id,'amt',e.target.value),
+            addExp:()=>this._addSubExp(m,c.id,x.id)};
+        })};
+    });
+
+    // --- GLOBAL ---
+    let cumB=0,cumS=0;
+    for(let i=0;i<=m;i++){cumB+=this._monB(i);cumS+=this._monS(i);}
+    const sav=cumB-cumS, savPct=cumB>0?Math.round((cumS/cumB)*100):0;
+    const total14=this.MONTHS.reduce((_,x,i)=>_+this._monB(i),0);
+    const avgRate=m>=0?(cumS/(m+1)):0, proj14=avgRate*14;
+    const glbMonthRows=this.MONTHS.map((lbl,i)=>{
+      const b=this._monB(i),sp=this._monS(i),d=b-sp,p=b>0?Math.round((sp/b)*100):0,fut=i>m,act=i===m;
+      return{label:lbl,budget:this._fmt(b),isFuture:fut,isActive:act,lblColor:fut?'#9aa0a6':'#202124',bColor:fut?'#9aa0a6':'#3c4043',spentStr:fut?'—':`€${this._fmt(sp)}`,diffStr:fut?'—':`${d>=0?'+':'-'}€${this._fmt(Math.abs(d))}`,pctStr:fut?'—':`${p}%`,sColor:fut?'#9aa0a6':p>100?'#c62828':'#202124',dColor:fut?'#9aa0a6':d>=0?'#1e8e3e':'#c62828',pColor:fut?'#9aa0a6':this._clr(p),rowStyle:{borderBottom:'1px solid #f1f3f4',background:act?'#f8fffe':'#fff'}};
+    });
+    const glbCatRows=cats.map(c=>{
+      let cb=0,cs=0;for(let i=0;i<=m;i++){cb+=this._catB(i,c.id);cs+=this._catS(i,c.id);}
+      const d=cb-cs,p=cb>0?(cs/cb)*100:0;
+      return{icon:c.icon,name:c.name,cumB:this._fmt(cb),cumS:this._fmt(cs),diffStr:`${d>=0?'+':'-'}€${this._fmt(Math.abs(d))}`,dColor:d>=0?'#1e8e3e':'#c62828',pctStr:`${Math.round(p)}%`,pColor:this._clr(p),sColor:p>100?'#c62828':p>80?'#e65100':'#202124',barStyle:this._bar(p),stLabel:p>100?'⚠ Excedido':p>80?'▲ Cerca':'✓ OK',stColor:this._clr(p)};
+    });
+
+    const tabStyle=(t)=>btnTabStyle(s.globalTab===t);
+    const glbSavColor=sav>=0?'#1e8e3e':'#c62828';
+    const glbSpentColor=savPct>100?'#c62828':savPct>80?'#e65100':'#1e8e3e';
+
+    return{
+      isLoading:false,isMobile:mob,
+      isConfig:s.screen==='config',isTracking:s.screen==='tracking',isGlobal:s.screen==='global',
+      sidebarStyle:{width:'220px',background:'#0d2137',display:mob?'none':'flex',flexDirection:'column',flexShrink:0},
+      mainStyle:{flex:1,overflowY:'auto',padding:mob?'16px 12px 80px':'24px 28px',background:'#f0f4f8'},
+      activeMonthLabel:this.MONTHS[m], activeMonthNum:m+1,
+      navItems, mobileNav,
+      onImportFile:(e)=>this._onFile(e), onExport:()=>this._export(), onImport:()=>this._import(),
+      saveNotice:s.saveNotice,
+
+      // Config
+      isPerMonth:s.budgetMode==='monthly',
+      cfgMonthTabs:this.MONTHS.map((lb,i)=>({label:lb.split(' ')[0]+' '+lb.split(' ')[1].slice(2),onClick:()=>this.setState({cfgMonthIdx:i}),style:{padding:'4px 9px',borderRadius:'5px',border:'none',cursor:'pointer',fontSize:'12px',fontWeight:i===s.cfgMonthIdx?'600':'400',background:i===s.cfgMonthIdx?'#1a73e8':'#e8eaed',color:i===s.cfgMonthIdx?'#fff':'#3c4043'}})),
+      cfgCats, cfgTotal:this._fmt(cfgTotalVal), cfgTotal14:this._fmt(cfgTotalVal*14),
+      cfgStatusMsg:cfgTotalVal>2500?`⚠ €${this._fmt(cfgTotalVal-2500)} sobre el objetivo de €${this._fmt(2500)}`:`€${this._fmt(2500-cfgTotalVal)} por asignar`,
+      cfgBarStyle:{height:'100%',width:`${cfgBarPct.toFixed(1)}%`,background:cfgTotalVal>2500?'#c62828':'#1a73e8',borderRadius:'3px',transition:'width .3s'},
+      btnUniform:btnTabStyle(s.budgetMode==='uniform'), btnMonthly:btnTabStyle(s.budgetMode==='monthly'),
+      setUniform:()=>this.setState({budgetMode:'uniform'}),
+      setMonthly:()=>{if(s.budgetMode!=='monthly')this.setState(st=>({budgetMode:'monthly',budgets:Array.from({length:14},()=>this._clone(st.budgets[0]))}));},
+      copyToAll:()=>this._copyAll(),
+      saveConfig:()=>{this._save();this.setState({saveNotice:true},()=>setTimeout(()=>this.setState({saveNotice:false}),2000));},
+
+      // Tracking
+      trkMonthTabs:this.MONTHS.map((lb,i)=>({label:lb.split(' ')[0]+' '+lb.split(' ')[1].slice(2),onClick:()=>this.setState({activeMonth:i}),style:{padding:'5px 9px',borderRadius:'6px',border:'none',cursor:'pointer',fontSize:'12px',flexShrink:0,fontWeight:i===m?'600':'400',background:i===m?'#1a73e8':'#fff',color:i===m?'#fff':'#5f6368',boxShadow:'0 1px 2px rgba(0,0,0,.07)'}})),
+      trkBudget:this._fmt(monB), trkSpent:this._fmt(monS),
+      trkAvailStr:`${monB-monS>=0?'':'−'}€${this._fmt(Math.abs(monB-monS))}`,
+      trkSpentColor:this._clr(monPct), trkAvailColor:monB-monS>=0?'#1e8e3e':'#c62828',
+      trkCmpStr:diff===null?'Primer mes':diff===0?'Igual que mes anterior':diff>0?`↑ €${this._fmt(Math.abs(diff))} más que ${this.MONTHS[m-1].split(' ')[0]}`:`↓ €${this._fmt(Math.abs(diff))} menos que ${this.MONTHS[m-1].split(' ')[0]}`,
+      trkCmpColor:diff===null||diff===0?'#9aa0a6':diff>0?'#e65100':'#1e8e3e',
+      trkCats,
+
+      // Global
+      glbUpTo:this.MONTHS[m], glbTotal14:this._fmt(total14),
+      glbCumBudget:this._fmt(cumB), glbCumSpent:this._fmt(cumS), glbCumPct:String(savPct),
+      glbSpentColor, glbSpentBorder:glbSpentColor,
+      glbSavLabel:sav>=0?'Ahorro acumulado':'Exceso acumulado',
+      glbSavAbs:this._fmt(Math.abs(sav)), glbSavSigned:`${sav>=0?'+':'-'}€${this._fmt(Math.abs(sav))}`,
+      glbSavColor, glbSavBorder:glbSavColor,
+      glbProjection:cumS>0?`Proyección 14 meses: €${this._fmt(proj14)}`:'Sin gastos aún',
+      glbExBudget:this._fmt(300*(m+1)),
+      isTabMonth:s.globalTab==='month', isTabCat:s.globalTab==='cat',
+      setTabMonth:()=>this.setState({globalTab:'month'}),
+      setTabCat:()=>this.setState({globalTab:'cat'}),
+      tabMonthStyle:tabStyle('month'), tabCatStyle:tabStyle('cat'),
+      glbMonthRows, glbCatRows,
+    };
+  }
+}
+
+</script>
+<script>
+(function(){
+  function doLogin(){
+    var email=document.getElementById('auth-email').value.trim();
+    var pass=document.getElementById('auth-pass').value;
+    var errEl=document.getElementById('auth-error');
+    var btn=document.getElementById('auth-btn');
+    if(!email||!pass){errEl.textContent='Completa todos los campos.';errEl.style.display='block';return;}
+    errEl.style.display='none';
+    btn.disabled=true;btn.textContent='Entrando...';
+    firebase.auth().signInWithEmailAndPassword(email,pass)
+      .then(function(){window.location.reload();})
+      .catch(function(err){
+        var msg='Correo o contraseña incorrectos.';
+        if(err.code==='auth/too-many-requests')msg='Demasiados intentos fallidos. Espera unos minutos.';
+        if(err.code==='auth/invalid-email')msg='El correo electrónico no es válido.';
+        errEl.textContent=msg;errEl.style.display='block';
+        btn.disabled=false;btn.textContent='Entrar';
+      });
+  }
+  window.doLogin=doLogin;
+
+  document.getElementById('auth-email').addEventListener('keydown',function(e){if(e.key==='Enter')document.getElementById('auth-pass').focus();});
+  document.getElementById('auth-pass').addEventListener('keydown',function(e){if(e.key==='Enter')doLogin();});
+
+  firebase.auth().onAuthStateChanged(function(user){
+    var overlay=document.getElementById('auth-overlay');
+    if(user){
+      overlay.style.display='none';
+      if(!document.getElementById('auth-logout-btn')){
+        var btn=document.createElement('button');
+        btn.id='auth-logout-btn';
+        btn.textContent='Cerrar sesión';
+        btn.onclick=function(){firebase.auth().signOut().then(function(){window.location.reload();});};
+        btn.style.cssText='position:fixed;bottom:14px;left:12px;width:196px;padding:8px 0;background:rgba(255,255,255,.1);color:rgba(255,255,255,.65);border:1px solid rgba(255,255,255,.18);border-radius:7px;font-size:12px;cursor:pointer;z-index:100;font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',sans-serif;';
+        document.body.appendChild(btn);
+      }
+    } else {
+      overlay.style.display='flex';
+      var lb=document.getElementById('auth-logout-btn');
+      if(lb)lb.remove();
+    }
+  });
+})();
+</script>
+</body>
+</html>
